@@ -26,6 +26,8 @@ let mode = localStorage.getItem('langria-mode');
 if (!Object.hasOwn(translationModes, mode)) mode = 'faithful';
 let timer;
 let latestRequest = 0; // Replies to older requests are dropped so they cannot overwrite newer text.
+const speech = 'speechSynthesis' in window ? window.speechSynthesis : null; // See speakTranslation.
+let speaking = 0; // Nonzero while reading aloud: the id of that reading, so a cancelled one cannot end a newer one.
 let lastResult = null; // The translation on screen, or null while none is shown (empty, pending, error).
 let statusKey = 'status.ready'; // Kept as a key so switching the UI language can redraw it.
 const $ = (selector) => document.querySelector(selector);
@@ -134,10 +136,12 @@ function setProvider(next) {
 }
 
 function output(text) {
+  stopSpeaking();
   translation.textContent = text;
 }
 
 function outputEmpty() {
+  stopSpeaking();
   if (needsSetup()) { showSetupGuide(); return; }
   translation.innerHTML = `<div class="empty-state"><span class="empty-star">✦</span><p data-i18n="web.empty">${t('web.empty')}</p></div>`;
 }
@@ -394,6 +398,7 @@ async function resolveLanguageName(key, model, name, fast) {
 
 async function requestTranslation(text) {
   const request = ++latestRequest;
+  stopSpeaking();
   lastResult = null;
   if (vaultLocked()) {
     showLocked();
@@ -556,6 +561,7 @@ function scheduleTranslation() {
   clearTimeout(timer);
   latestRequest++;
   lastResult = null;
+  stopSpeaking();
   const text = source.value.trim();
   refreshInputInfo();
   if (!text) { outputEmpty(); setStatus('status.ready'); return; }
@@ -606,6 +612,78 @@ $('#swapButton').addEventListener('click', () => {
   }
   source.focus();
 });
+// Reading the translation aloud with the browser's own voices (Web Speech API).
+// The language comes from the target's `locale` in languages.js; for "Other"
+// it is guessed from the text, and without a guess the browser picks the voice.
+function renderSpeaking() {
+  const button = $('#speakButton');
+  button.classList.toggle('speaking', Boolean(speaking));
+  button.setAttribute('aria-pressed', String(Boolean(speaking)));
+  const label = t(speaking ? 'web.stopSpeaking' : 'web.speak');
+  button.setAttribute('aria-label', label); button.title = label;
+}
+function stopSpeaking() {
+  if (!speaking) return;
+  speaking = 0;
+  speech.cancel();
+  renderSpeaking();
+}
+// Chrome stops long utterances after about 15 seconds, so the text is read in
+// sentence-sized pieces.
+function speechChunks(text) {
+  const pieces = text.match(/[^.!?。！？\n]+[.!?。！？]*[\s\n]*|[\s\n]+/g) || [text];
+  const chunks = [];
+  pieces.forEach((piece) => {
+    const last = chunks.length - 1;
+    if (last >= 0 && chunks[last].length + piece.length <= 200) chunks[last] += piece;
+    else chunks.push(piece);
+  });
+  return chunks.map((chunk) => chunk.trim()).filter(Boolean);
+}
+// The system voices of macOS and iOS that read naturally. Their English list
+// also holds novelty voices (Albert, Bad News, Zarvox, Whisper…, with names
+// translated into the system language), and Chrome picks the first voice for
+// the language when none is given, so the voice is chosen here.
+const naturalVoices = /^(Samantha|Alex|Ava|Allison|Evan|Nathan|Noelle|Susan|Tom|Zoe|Daniel|Kate|Serena|Karen|Lee|Moira|Tessa|Rishi|Kyoko|Otoya|O-ren|Hattori|Tingting|Ting-Ting|Lili|Meijia|Mei-Jia|Sinji|Yuna|Minsu|Thomas|Amélie|Amelie|Audrey|Aurélie|Anna|Helena|Markus|Petra|Yannick|Monica|Mónica|Paulina|Jorge|Juan|Alice|Federica|Luca|Luciana|Felipe|Joana|Catarina|Milena|Yuri|Katya|Linh|Kanya|Narisa|Damayanti)\b/;
+// On-device voices first: for an online one the browser sends the text to its
+// maker. Then the platform's default, the voices above, and the exact locale.
+// Variant voices named "Eddy (English (US))" and the like come last.
+function pickVoice(locale) {
+  const lower = locale.toLowerCase(), prefix = lower.split('-')[0];
+  const score = (voice) => {
+    const lang = voice.lang.replace('_', '-').toLowerCase();
+    if (lang !== lower && lang.split('-')[0] !== prefix) return -1;
+    return (voice.localService ? 16 : 0) + (voice.default ? 8 : 0) + (naturalVoices.test(voice.name) || /^(Microsoft|Google) /.test(voice.name) ? 4 : 0) + (lang === lower ? 2 : 0) + (/\(/.test(voice.name) && !/^(Microsoft|Google) /.test(voice.name) ? 0 : 1);
+  };
+  let best = null, bestScore = -1;
+  speech.getVoices().forEach((voice) => { const value = score(voice); if (value > bestScore) { best = voice; bestScore = value; } });
+  return best;
+}
+function speakTranslation() {
+  if (!speech || !lastResult) return;
+  if (speaking) { stopSpeaking(); return; }
+  const language = target === customTarget ? detectLanguage(lastResult) : target;
+  const locale = targetLanguages[language]?.locale || '';
+  const voice = locale && pickVoice(locale);
+  const voices = speech.getVoices();
+  if (locale && voices.length && !voice) toast(t('web.speakUnavailable', { lang: languageLabel(language) }));
+  speech.cancel();
+  const chunks = speechChunks(lastResult);
+  const id = speaking = Date.now();
+  renderSpeaking();
+  chunks.forEach((chunk, index) => {
+    const utterance = new SpeechSynthesisUtterance(chunk);
+    if (locale) utterance.lang = locale;
+    if (voice) utterance.voice = voice;
+    if (index === chunks.length - 1) utterance.onend = utterance.onerror = () => { if (speaking === id) { speaking = 0; renderSpeaking(); } };
+    speech.speak(utterance);
+  });
+}
+if (speech) {
+  $('#speakButton').hidden = false;
+  $('#speakButton').addEventListener('click', speakTranslation);
+  speech.getVoices(); // Chrome loads the voice list on first request.
+}
 document.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', async () => { const id = button.dataset.copy; const text = id === 'translation' ? lastResult : source.value; if (!text) return; await navigator.clipboard.writeText(text); toast(t('copied')); }));
 $('.settings-trigger').addEventListener('click', openSettings); $('.close-settings').addEventListener('click', closeSettings); $('#scrim').addEventListener('click', closeSettings);
 $('#toggleKey').addEventListener('click', () => { const isPassword = $('#apiKey').type === 'password'; $('#apiKey').type = isPassword ? 'text' : 'password'; $('#toggleKey').textContent = t(isPassword ? 'settings.hide' : 'settings.show'); });
@@ -637,6 +715,7 @@ function renderLanguage() {
   renderTarget();
   refreshInputInfo();
   $('#translationStatus').textContent = t(statusKey);
+  renderSpeaking();
   $('#modelLabel').title = t('web.modelOf', { name: providerConfig().name });
   fillSettings();
   vaultPanel.render();

@@ -24,6 +24,7 @@ Project page: <https://langria.net/>
 - A swap button (swaps the two panes and the target language; the source language is guessed from the script, so Latin-script text counts as English; kanji-only text could be Japanese or Chinese, so the swap then only moves the translation into the input and translates it again)
 - Remembers the language pair: after translating Japanese into English, text typed in English is translated into Japanese, switching the target automatically (and back again). The input language is guessed from the script, as for the swap button
 - Changing the target language or translation mode translates again right away
+- The speaker button in the translation pane reads the translation aloud with the browser's voice for the target language (for "Other", the language is guessed from the text). On-device voices are preferred; if the browser only has an online voice for the language (such as Chrome's "Google" voices), the browser sends the text to its maker to read it
 - Translates automatically shortly after you stop typing (or press `⌘ / Ctrl + Enter`)
 - The UI is in English and Japanese: Japanese when your browser (Chrome) is set to Japanese, English otherwise. Switch with the small "EN / JA" toggle (your choice is remembered)
 - API keys and model names are stored only in the browser's `localStorage` (API keys can be encrypted with a passkey or passphrase)
@@ -161,7 +162,7 @@ The extension extracts the page's text element by element and sends only the par
 
 The `ios/` folder contains a SwiftUI app for iPhone and iPad (iOS 17 or later) with the same features as the web app, plus translating text from photos. It is available free on the [App Store](https://apps.apple.com/app/id6828902876).
 
-- Same as the web app: switching between ChatGPT / Claude / Gemini, target language (including “Other”), translation modes, automatic translation a moment after typing, the swap button, copying, the English / Japanese UI (follows the device unless chosen in Settings) and light / dark appearance
+- Same as the web app: switching between ChatGPT / Claude / Gemini, target language (including “Other”), translation modes, automatic translation a moment after typing, the swap button, copying, reading aloud, the English / Japanese UI (follows the device unless chosen in Settings) and light / dark appearance
 - When a translation fails, **Translate again** sends it again (for network errors, timeouts and rate limits); an invalid key or model shows **Open settings** instead
 - **First-run guide**: until an API key is saved, the translation pane shows three steps: where to get a free Gemini API key (a link to Google AI Studio) and where to enter it. The settings also link to each service’s API key page
 - **Rating**: **Rate Langria** in the settings opens the store page. The iOS app may also ask for the system’s rating prompt after a translation on your 3rd, 10th and 30th day of use (iOS decides whether to show it)
