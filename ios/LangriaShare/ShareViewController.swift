@@ -36,11 +36,11 @@ final class ShareViewController: UIViewController {
   enum Input {
     /// The text, and whether it was cut to `pageLimit`.
     case text(String, Bool)
-    /// A page shared only as its address, read by PageReader.
+    /// A page shared as its address, read by PageReader.
     case page(URL)
   }
 
-  /// What was shared. Text comes first, so text that came with a link is what is translated.
+  /// What was shared. Text beside a link is translated only when it is longer than a title.
   private static func input(in items: [NSExtensionItem]) async -> Input {
     let providers = items.flatMap { $0.attachments ?? [] }
     // A page from Safari's share button: what Preprocess.js read from it.
@@ -60,23 +60,41 @@ final class ShareViewController: UIViewController {
     }
     // Some apps put the text in the item itself rather than in an attachment.
     if text.isEmpty { text = items.lazy.compactMap { $0.attributedContentText?.string }.first { !$0.isEmpty } ?? "" }
-    // Some apps share a link as text; its page is what is wanted.
-    if let url = webURL(text.trimmingCharacters(in: .whitespacesAndNewlines)) { return .page(url) }
-    if !text.isEmpty { return .text(text, false) }
+    var link: URL?
     let urlType = UTType.url.identifier
-    for provider in providers where provider.hasItemConformingToTypeIdentifier(urlType) {
+    for provider in providers where link == nil && provider.hasItemConformingToTypeIdentifier(urlType) {
       let item = try? await provider.loadItem(forTypeIdentifier: urlType)
-      let url = (item as? URL) ?? (item as? Data).flatMap { URL(dataRepresentation: $0, relativeTo: nil) } ?? (item as? String).flatMap(webURL)
-      if let url = url.flatMap({ webURL($0.absoluteString) }) { return .page(url) }
+      let url = (item as? URL) ?? (item as? Data).flatMap { URL(dataRepresentation: $0, relativeTo: nil) } ?? (item as? String).flatMap { URL(string: $0) }
+      link = url.flatMap(webURL)
     }
-    return .text("", false)
+    let (links, rest) = splitLinks(text)
+    link = link ?? links.first
+    // Many apps share a link as text, often with the page's title ("Title https://…"),
+    // or the title as text beside the link: the page is what is wanted, not the title.
+    if let link, rest.count <= titleLimit { return .page(link) }
+    return .text(text, false)
   }
 
-  /// The string as an http(s) address, when it is one and nothing else.
-  static func webURL(_ string: String) -> URL? {
-    guard !string.contains(where: \.isWhitespace), let url = URL(string: string),
-          ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host?.isEmpty == false else { return nil }
-    return url
+  /// Text this long or shorter beside a link is taken for the page's title.
+  static let titleLimit = 200
+
+  /// The http(s) links in the text, and the text without them.
+  static func splitLinks(_ text: String) -> ([URL], String) {
+    guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return ([], text) }
+    let range = NSRange(text.startIndex..., in: text)
+    var links: [URL] = []
+    var rest = text as NSString
+    for match in detector.matches(in: text, range: range).reversed() {
+      guard let url = match.url.flatMap(webURL) else { continue }
+      links.insert(url, at: 0)
+      rest = rest.replacingCharacters(in: match.range, with: " ") as NSString
+    }
+    return (links, (rest as String).trimmingCharacters(in: .whitespacesAndNewlines))
+  }
+
+  /// The address when it is on the web (http or https).
+  static func webURL(_ url: URL) -> URL? {
+    ["http", "https"].contains(url.scheme?.lowercased() ?? "") && url.host?.isEmpty == false ? url : nil
   }
 
   /// Cuts a page's text to `pageLimit`, at the end of a paragraph when one is near.

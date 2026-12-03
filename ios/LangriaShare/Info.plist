@@ -9,16 +9,10 @@
 	<dict>
 		<key>NSExtensionAttributes</key>
 		<dict>
-			<!-- Shown for shared text, for a page shared from Safari, whose text Preprocess.js reads, and for a link from other apps, whose page PageReader loads and reads with the same script. -->
+			<!-- Shown for shared text, for a page shared from Safari, whose text Preprocess.js reads, and for a link from other apps, whose page PageReader loads and reads with the same script.
+			     A predicate rather than the NSExtensionActivationSupports… keys: with those, anything else shared alongside (an image some apps add to a link, a second link) hides the extension. File URLs are left out: their contents are not read. -->
 			<key>NSExtensionActivationRule</key>
-			<dict>
-				<key>NSExtensionActivationSupportsText</key>
-				<true/>
-				<key>NSExtensionActivationSupportsWebPageWithMaxCount</key>
-				<integer>1</integer>
-				<key>NSExtensionActivationSupportsWebURLWithMaxCount</key>
-				<integer>1</integer>
-			</dict>
+			<string>SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $attachment, (ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "com.apple.property-list" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.plain-text" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url") AND NOT (ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.file-url")).@count &gt;= 1).@count &gt;= 1</string>
 			<key>NSExtensionJavaScriptPreprocessingFile</key>
 			<string>Preprocess</string>
 		</dict>
