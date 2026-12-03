@@ -40,6 +40,20 @@ App Store Connect の各欄に貼り付けるテキストと、質問への回�
 
 ### このバージョンの最新情報（4000）
 
+#### 1.4.1
+
+```text
+英語:
+- Sharing a link to Langria is faster: the page's main text is read as soon as it appears, without waiting for ads and the like to finish loading
+- A link shared together with the page's title now translates the page itself, not just the title
+- Langria now appears in the share sheet for more links, such as pages opened inside social apps
+
+日本語:
+- リンクを共有したときの読み込みを速くしました。広告などの読み込みを待たず、ページの本文がそろった時点で翻訳します
+- ページのタイトルと一緒に共有されたリンクも、タイトルだけでなくページの本文を翻訳するようにしました
+- SNS のアプリの中で開いたページなど、より多くのリンクの共有で Langria を選べるようにしました
+```
+
 #### 1.4
 
 ```text
