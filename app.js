@@ -404,8 +404,14 @@ async function callProvider(key, model, language, text, fast, again, prompt) {
     // No max_tokens or temperature: servers and models differ in what they accept.
     const headers = { 'Content-Type': 'application/json', ...(key && { Authorization: `Bearer ${key}` }) };
     const response = await fetch(`${compatibleUrl()}/chat/completions`, { method: 'POST', headers, body: JSON.stringify({ model, stream: false, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
-    const data = await response.json().catch(() => ({})); // An error page may not be JSON.
-    if (!response.ok) throw apiError(response, data);
+    const raw = await response.text();
+    let data = {};
+    try { data = JSON.parse(raw); } catch {} // An error page may be plain text or HTML.
+    if (!response.ok) {
+      // Servers differ in how they report errors, so the status and whatever came back are shown.
+      const detail = errorMessage(data) || raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+      throw apiError(response, { ...data, error: { message: `HTTP ${response.status}${detail ? ` — ${detail}` : ''}` } });
+    }
     const choice = data.choices?.[0];
     if (choice?.finish_reason === 'length') throw new Error(t('error.truncated'));
     return chatCompletionText(choice?.message?.content);
