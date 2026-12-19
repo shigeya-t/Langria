@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Langria – AI Translator</title>
-    <meta name="description" content="Translate web pages, selected text, photos and speech with ChatGPT, Claude or Gemini—using your own API key. Free Chrome extension, iPhone / iPad / Apple Watch app, Android app and web app." />
+    <meta name="description" content="Langria translates web pages, text, photos and speech with ChatGPT, Claude, Gemini or an OpenAI-compatible API, using your own API key. Free Chrome extension, web app, iPhone / iPad / Apple Watch app and Android app." />
     <meta name="google-site-verification" content="jzSWXyYKKLvUwDRIymO8sKCNanj96cgn7cov-4KLkT0" />
     <link rel="canonical" href="https://langria.net/" />
     <link rel="alternate" hreflang="en" href="https://langria.net/" />
@@ -29,187 +29,50 @@
       <div class="wrap">
         <a class="brand" href="./"><img class="brand-mark" src="favicon.svg" alt="" />Langria</a>
         <nav class="site-nav" aria-label="Sections">
-          <a href="#extension">Platforms</a>
-          <a href="#features">Why Langria</a>
-          <a href="#get-started">How it works</a>
+          <a href="#download">Apps</a>
+          <a href="#features">Features</a>
+          <a href="#services">AI services</a>
+          <a href="#get-started">Getting started</a>
           <a href="#faq">FAQ</a>
         </nav>
         <div class="header-actions">
           <nav class="lang-switch" aria-label="Language">English | <a href="ja.html" lang="ja">日本語</a></nav>
           <button class="theme-toggle" id="themeToggle" type="button" aria-label="Dark mode" title="Dark mode" aria-pressed="false" hidden><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.2M12 18.8V21M4.2 12H2M22 12h-2.2M5.6 5.6l1.5 1.5M16.9 16.9l1.5 1.5M18.4 5.6l-1.5 1.5M7.1 16.9l-1.5 1.5"/></svg><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg></button>
-          <a class="nav-cta" href="#download">Get Langria</a>
         </div>
       </div>
     </header>
 
     <main>
-      <section class="hero">
+      <section class="hero" id="download">
         <div class="wrap">
-          <p class="spark-pill">
-            <svg class="spark-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>
-            $0 subscription · No account · Zero Langria servers
-          </p>
-          <h1>Your favorite AI,<br />translating <em>right where you read.</em></h1>
-          <p class="lead">Bring ChatGPT, Claude, or Gemini directly to Chrome, iPhone, Android, and the web. Stop copy-pasting between tabs—translate whole pages, photos, and speech without breaking the layout.</p>
-          <div class="cta">
-            <a class="button" href="https://chromewebstore.google.com/detail/nkoehfnflmidmigojnlfldmmgjnnkmoa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add to Chrome — Free</a>
-            <a class="button secondary" href="app/">Try Web App now</a>
-          </div>
+          <h1>Langria: an AI translator for Chrome, the web, iPhone and Android</h1>
+          <p class="lead">Translates web pages, text, photos and speech with ChatGPT, Claude, Gemini or an OpenAI-compatible API, using your own API key. Free and <a href="https://github.com/shigeya-t/Langria">open source</a>. No account, and no Langria server: your device talks to the AI service directly.</p>
 
-          <div class="hero-dock">
-            <div class="platform-jumps" aria-label="Jump to platform">
-              <a href="#extension">Chrome</a>
-              <a href="#ios">iPhone / iPad / Watch</a>
-              <a href="#android">Android</a>
-              <a href="#web-app">Web app</a>
+          <div class="downloads">
+            <div class="download" id="install">
+              <div class="download-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5h7.8M9 13.8l-3.9-6.7M15 13.8l-3.9 6.7"/></svg></div>
+              <h2>Chrome extension</h2>
+              <p>Translates the page you are viewing in place, or the text you select. Chrome on a computer.</p>
+              <a class="store-badge" href="https://chromewebstore.google.com/detail/nkoehfnflmidmigojnlfldmmgjnnkmoa"><img class="on-light" src="images/chrome-web-store.png" width="142" height="40" alt="Available in the Chrome Web Store" /><img class="on-dark" src="images/chrome-web-store-border.png" width="142" height="40" alt="Available in the Chrome Web Store" /></a>
             </div>
-            <div class="provider-pills" aria-label="Supported AI providers">
-              <span class="provider-pill"><span class="provider-orb orb-openai" aria-hidden="true">◉</span>ChatGPT</span>
-              <span class="provider-pill"><span class="provider-orb orb-anthropic" aria-hidden="true">A</span>Claude</span>
-              <span class="provider-pill"><span class="provider-orb orb-gemini" aria-hidden="true">✦</span>Gemini</span>
+            <div class="download">
+              <div class="download-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></div>
+              <h2>Web app</h2>
+              <p>Translates text you type or paste. Any browser, nothing to install. Also works with OpenAI-compatible APIs.</p>
+              <a class="button" href="app/">Open the web app</a>
             </div>
-          </div>
-
-          <div class="hero-stage">
-            <div class="browser-shell">
-              <div class="browser-bar" aria-hidden="true">
-                <div class="browser-dots"><i></i><i></i><i></i></div>
-                <span class="browser-pill">Zero layout shift · Alt+Shift+T to revert</span>
-              </div>
-              <img class="on-light" src="images/en-extension-layout-light.png" width="1280" height="800" alt="A Japanese web page and the same page translated into English, with the same layout" /><img class="on-dark" src="images/en-3-layout.png" width="1280" height="800" alt="A Japanese web page and the same page translated into English, with the same layout" />
+            <div class="download">
+              <div class="download-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg></div>
+              <h2>iPhone / iPad / Apple Watch</h2>
+              <p>Text, photos, voice and the share sheet. iOS 17 or later; the Apple Watch app needs watchOS 10.</p>
+              <a class="store-badge" href="https://apps.apple.com/app/id6828902876"><img class="on-light" src="images/app-store-en-black.svg" width="120" height="40" alt="Download on the App Store" /><img class="on-dark" src="images/app-store-en-white.svg" width="120" height="40" alt="Download on the App Store" /></a>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="block tonal" id="demo">
-        <div class="wrap">
-          <div class="section-head center">
-            <span class="kicker">Translation styles</span>
-            <h2>Not word-for-word. The exact tone you need.</h2>
-            <p>Click through Langria’s five translation styles to see how context-aware AI adapts the same Japanese sentence.</p>
-          </div>
-
-          <div class="playground tabs reveal">
-            <div class="playground-grid">
-              <div class="playground-source">
-                <span class="pane-label"><i></i>Original (Japanese)</span>
-                <p class="source-quote" lang="ja">「本日の軽量アップデートにより起動時間が半分になりました。特別な操作は不要です。お好きなタイミングで再読み込みしてください。」</p>
-                <p class="source-hint">Works across dozens of languages—or type any language name you want.</p>
-              </div>
-              <div class="playground-output">
-                <div class="tabs-bar" role="tablist" focusgroup="tablist nomemory" aria-label="Translation styles">
-                  <button type="button" role="tab" id="tab-natural" aria-selected="true" focusgroupstart>Natural</button>
-                  <button type="button" role="tab" id="tab-faithful" aria-selected="false" tabindex="-1">Faithful</button>
-                  <button type="button" role="tab" id="tab-business" aria-selected="false" tabindex="-1">Business</button>
-                  <button type="button" role="tab" id="tab-casual" aria-selected="false" tabindex="-1">Casual &amp; social</button>
-                  <button type="button" role="tab" id="tab-technical" aria-selected="false" tabindex="-1">Technical</button>
-                </div>
-                <div class="tab-panels">
-                  <div role="tabpanel" aria-labelledby="tab-natural" tabindex="0">
-                    <div class="panel-inner">
-                      <p class="translated-quote">“Today’s lightweight update cuts startup time in half. Nothing to configure—just reload whenever you’re ready.”</p>
-                      <div class="panel-meta"><span>Smooth, everyday English for articles and web pages.</span><a href="app/">Try your own text →</a></div>
-                    </div>
-                  </div>
-                  <div role="tabpanel" aria-labelledby="tab-faithful" hidden="until-found">
-                    <div class="panel-inner">
-                      <p class="translated-quote">“Due to today’s lightweight update, startup time has been reduced by half. No special action is required. Please reload at your preferred timing.”</p>
-                      <div class="panel-meta"><span>Stays close to the original wording and structure.</span><a href="app/">Try your own text →</a></div>
-                    </div>
-                  </div>
-                  <div role="tabpanel" aria-labelledby="tab-business" hidden="until-found">
-                    <div class="panel-inner">
-                      <p class="translated-quote">“Following today’s lightweight update, startup times have been reduced by 50%. No action is required on your part—please refresh at your convenience.”</p>
-                      <div class="panel-meta"><span>Polished tone for emails, announcements, and clients.</span><a href="app/">Try your own text →</a></div>
-                    </div>
-                  </div>
-                  <div role="tabpanel" aria-labelledby="tab-casual" hidden="until-found">
-                    <div class="panel-inner">
-                      <p class="translated-quote">“We just dropped a lighter update that cuts startup time in half! Nothing you need to do—just hit refresh whenever you feel like it.”</p>
-                      <div class="panel-meta"><span>Friendly and conversational for posts, chats, and replies.</span><a href="app/">Try your own text →</a></div>
-                    </div>
-                  </div>
-                  <div role="tabpanel" aria-labelledby="tab-technical" hidden="until-found">
-                    <div class="panel-inner">
-                      <p class="translated-quote">“Today’s lightweight update reduces startup latency by 50%. No manual migration is required; reload the session when ready.”</p>
-                      <div class="panel-meta"><span>Precise terminology for docs, changelogs, and specs.</span><a href="app/">Try your own text →</a></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div class="download">
+              <div class="download-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="3" width="13" height="18" rx="2.5"/><path d="M9.5 18h5"/></svg></div>
+              <h2>Android</h2>
+              <p>Text, photos, voice and the share / text selection menu. Android 11 or later.</p>
+              <a class="store-badge" href="https://play.google.com/store/apps/details?id=net.langria.app"><img src="images/google-play-en.png" width="134" height="40" alt="Get it on Google Play" /></a>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="block">
-        <div class="wrap">
-          <div class="section-head center">
-            <span class="kicker">Everywhere you read</span>
-            <h2>One translator across every screen</h2>
-            <p>Install the apps you need. Every version connects directly to your AI provider with the same clean experience.</p>
-          </div>
-
-          <div class="platform-stack">
-            <article class="platform-card reveal" id="extension">
-              <div class="platform-media">
-                <img class="on-light" src="images/en-extension-selection-light.png" width="1280" height="800" loading="lazy" alt="Selected Japanese text translated into English in a bubble" /><img class="on-dark" src="images/en-2-selection.png" width="1280" height="800" loading="lazy" alt="Selected Japanese text translated into English in a bubble" />
-              </div>
-              <div class="platform-text">
-                <span class="kicker">Chrome extension</span>
-                <h2>A whole page, or a single sentence</h2>
-                <p>Click once to translate the page in place—menus, images, and layout stay intact. Or highlight any passage and right-click for an instant bubble.</p>
-                <ul class="checks">
-                  <li>Translates what is on screen first, then streams the rest as you scroll.</li>
-                  <li>Flip back to the original anytime with <kbd>Alt+Shift+T</kbd>.</li>
-                  <li>Switch between ChatGPT, Claude, and Gemini, and choose your preferred model for each.</li>
-                </ul>
-                <a class="store-badge" href="https://chromewebstore.google.com/detail/nkoehfnflmidmigojnlfldmmgjnnkmoa"><img class="on-light" src="images/chrome-web-store.png" width="142" height="40" alt="Available in the Chrome Web Store" /><img class="on-dark" src="images/chrome-web-store-border.png" width="142" height="40" alt="Available in the Chrome Web Store" /></a>
-              </div>
-            </article>
-
-            <article class="platform-card reverse mobile-stage reveal" id="ios">
-              <div class="platform-media phones">
-                <img class="on-light" src="images/en-ios-translate.png" width="1206" height="2622" loading="lazy" alt="The Langria iPhone app translating text" /><img class="on-dark" src="images/en-ios-translate-dark.png" width="1206" height="2622" loading="lazy" alt="The Langria iPhone app translating text" />
-                <img src="images/en-ios-photo.png" width="1206" height="2622" loading="lazy" alt="Text read from a photo of a sign and translated" />
-                <img class="watch" src="images/en-ios-watch.png" width="422" height="514" loading="lazy" alt="A translation on Apple Watch" />
-              </div>
-              <div class="platform-text">
-                <span class="kicker">iPhone · iPad · Apple Watch · Android</span>
-                <h2>Snap a sign. Speak aloud. Glance at your wrist.</h2>
-                <p>Point your camera at a menu, dictate a question, or share text from another app—Langria turns it into natural language in seconds.</p>
-                <ul class="checks">
-                  <li>On-device photo OCR: only recognized text is sent, never your image.</li>
-                  <li>Voice input and spoken playback for natural back-and-forth conversations.</li>
-                  <li>Translate from other apps via Share Sheet, Siri &amp; Shortcuts on iPhone, or Share &amp; text selection on Android.</li>
-                  <li>Standalone Apple Watch app translates directly from your wrist.</li>
-                </ul>
-                <div class="badges">
-                  <a class="store-badge" href="https://apps.apple.com/app/id6828902876"><img class="on-light" src="images/app-store-en-black.svg" width="120" height="40" alt="Download on the App Store" /><img class="on-dark" src="images/app-store-en-white.svg" width="120" height="40" alt="Download on the App Store" /></a>
-                  <a class="store-badge" href="https://play.google.com/store/apps/details?id=net.langria.app"><img src="images/google-play-en.png" width="134" height="40" alt="Get it on Google Play" /></a>
-                </div>
-              </div>
-            </article>
-
-            <article class="platform-card reveal" id="web-app">
-              <div class="platform-media">
-                <img class="on-light" src="images/en-web-app-light.png" width="1280" height="948" loading="lazy" alt="The Langria web app translating Japanese text into English" /><img class="on-dark" src="images/en-web-app-dark.png" width="1280" height="948" loading="lazy" alt="The Langria web app translating Japanese text into English" />
-              </div>
-              <div class="platform-text">
-                <span class="kicker">Web app</span>
-                <h2>Zero install. One tap from reading to replying.</h2>
-                <p>Open Langria in any browser and paste text. Language detection is automatic, and the translation appears the moment you pause typing.</p>
-                <ul class="checks">
-                  <li>Tap the swap button to turn a translated message into your reply.</li>
-                  <li>Remembers your language pair and flips direction automatically.</li>
-                  <li>Hear the translation read aloud in the target language.</li>
-                  <li>Also works with any OpenAI-compatible API, such as OpenRouter or a local model on Ollama.</li>
-                  <li>No backend, no sign-up—your API key stays encrypted in your browser.</li>
-                </ul>
-                <a class="button" href="app/">Open the web app</a>
-              </div>
-            </article>
           </div>
         </div>
       </section>
@@ -217,51 +80,253 @@
       <section class="block tonal" id="features">
         <div class="wrap">
           <div class="section-head">
-            <span class="kicker">Why bring your own key</span>
-            <h2>Zero subscription. Zero middleman servers.</h2>
-            <p>Most AI translators charge a monthly markup to relay your text. Langria connects your device straight to the AI provider you choose.</p>
+            <h2>Features by app</h2>
+            <p>All of them translate into the language you pick from the list, or any language you type, in one of five translation modes.</p>
+          </div>
+          <div class="table-scroll">
+            <table class="feature-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span class="sr-only">Feature</span></th>
+                  <th scope="col"><a href="#extension">Chrome extension</a></th>
+                  <th scope="col"><a href="#web-app">Web app</a></th>
+                  <th scope="col"><a href="#ios">iPhone / iPad</a></th>
+                  <th scope="col"><a href="#android">Android</a></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Translate the page you are viewing</th><td><span class="yes" aria-hidden="true">✓</span>In place, keeping the layout</td><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>From Safari’s share sheet</td><td class="no">—</td></tr>
+                <tr><th scope="row">Translate selected text</th><td><span class="yes" aria-hidden="true">✓</span>Right-click menu</td><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>Share sheet</td><td><span class="yes" aria-hidden="true">✓</span>Text selection menu, Share</td></tr>
+                <tr><th scope="row">Translate typed or pasted text</th><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td></tr>
+                <tr><th scope="row">Translate text in photos <small>(read on the device)</small></th><td class="no">—</td><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td></tr>
+                <tr><th scope="row">Voice input</th><td class="no">—</td><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td></tr>
+                <tr><th scope="row">Read the translation aloud</th><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td></tr>
+                <tr><th scope="row">Apple Watch app</th><td class="no">—</td><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td class="no">—</td></tr>
+                <tr><th scope="row">ChatGPT / Claude / Gemini</th><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td></tr>
+                <tr><th scope="row"><a href="#compatible">OpenAI-compatible API</a></th><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td class="no">—</td><td class="no">—</td></tr>
+                <tr><th scope="row">Lock the API keys</th><td>Passkey or passphrase</td><td>Passkey or passphrase</td><td>Face ID, Touch ID or passcode</td><td>Fingerprint, face or screen lock</td></tr>
+                <tr><th scope="row">Ads</th><td>None</td><td>None</td><td>Banner</td><td>Banner</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">— means not available. The web app on this site is a demo; you can also <a href="#faq-self-host">host it yourself</a>.</p>
+        </div>
+      </section>
+
+      <section class="block" id="services">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>AI services</h2>
+            <p>Use an API key from one of these services. You can choose the model, and the service bills any usage to your key.</p>
+          </div>
+          <div class="services">
+            <div class="service">
+              <h3><span class="provider-orb orb-openai" aria-hidden="true">◉</span>ChatGPT</h3>
+              <p>OpenAI. Get a key at <a href="https://platform.openai.com/api-keys">platform.openai.com</a>.</p>
+            </div>
+            <div class="service">
+              <h3><span class="provider-orb orb-anthropic" aria-hidden="true">A</span>Claude</h3>
+              <p>Anthropic. Get a key at <a href="https://console.anthropic.com/settings/keys">console.anthropic.com</a>.</p>
+            </div>
+            <div class="service">
+              <h3><span class="provider-orb orb-gemini" aria-hidden="true">✦</span>Gemini</h3>
+              <p>Google. Get a key at <a href="https://aistudio.google.com/apikey">Google AI Studio</a>; the free tier is enough to start.</p>
+            </div>
+            <div class="service wide" id="compatible">
+              <h3><span class="provider-orb orb-compatible" aria-hidden="true">⇄</span>OpenAI-compatible API <span class="tag">Web app only</span></h3>
+              <p>Any server that offers the OpenAI Chat Completions API: OpenRouter, Groq, DeepSeek, or a model running on your computer with Ollama or LM Studio.</p>
+              <ul class="checks">
+                <li>In Settings, enter the base URL (for example <code>https://openrouter.ai/api/v1</code>, or <code>http://localhost:11434/v1</code> for Ollama), the API key if the server needs one, and the model name.</li>
+                <li>The URL must be https, except <code>http://localhost</code> and <code>http://127.0.0.1</code>.</li>
+                <li>The browser calls the server directly, so the server must allow the page’s origin (CORS). For Ollama, set <code>OLLAMA_ORIGINS</code>; in LM Studio, turn on “Enable CORS”.</li>
+              </ul>
+              <a href="https://github.com/shigeya-t/Langria#openai-compatible-api">Setup details in the README →</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="block tonal">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>Each app</h2>
+          </div>
+
+          <div class="platform-stack">
+            <article class="platform-card" id="extension">
+              <div class="platform-media">
+                <img class="on-light" src="images/en-extension-layout-light.png" width="1280" height="800" loading="lazy" alt="A Japanese web page and the same page translated into English, with the same layout" /><img class="on-dark" src="images/en-3-layout.png" width="1280" height="800" loading="lazy" alt="A Japanese web page and the same page translated into English, with the same layout" />
+              </div>
+              <div class="platform-text">
+                <h2>Chrome extension</h2>
+                <ul class="checks">
+                  <li>“Translate this page” in the toolbar popup replaces the page’s text in place; menus, images and layout stay as they are.</li>
+                  <li>Translates what is on screen first, and the rest as you scroll. Text added later (such as after “Show more”) is translated too.</li>
+                  <li>Select text, right-click and choose “Translate … with Langria” to see it in a bubble.</li>
+                  <li><kbd>Alt+Shift+T</kbd> switches between the translation and the original.</li>
+                </ul>
+                <a class="store-badge" href="https://chromewebstore.google.com/detail/nkoehfnflmidmigojnlfldmmgjnnkmoa"><img class="on-light" src="images/chrome-web-store.png" width="142" height="40" alt="Available in the Chrome Web Store" /><img class="on-dark" src="images/chrome-web-store-border.png" width="142" height="40" alt="Available in the Chrome Web Store" /></a>
+              </div>
+            </article>
+
+            <article class="platform-card reverse" id="web-app">
+              <div class="platform-media">
+                <img class="on-light" src="images/en-web-app-light.png" width="1280" height="948" loading="lazy" alt="The Langria web app translating Japanese text into English" /><img class="on-dark" src="images/en-web-app-dark.png" width="1280" height="948" loading="lazy" alt="The Langria web app translating Japanese text into English" />
+              </div>
+              <div class="platform-text">
+                <h2>Web app</h2>
+                <ul class="checks">
+                  <li>Detects the source language and translates shortly after you stop typing.</li>
+                  <li>The swap button turns a translated message into the text of your reply.</li>
+                  <li>Remembers your language pair: text typed in the target language is translated back the other way.</li>
+                  <li>Reads the translation aloud with the browser’s voice.</li>
+                  <li>Works with <a href="#compatible">OpenAI-compatible APIs</a>, including local models.</li>
+                  <li>A static site: keys stay in the browser and can be encrypted with a passkey or passphrase.</li>
+                </ul>
+                <a class="button" href="app/">Open the web app</a>
+              </div>
+            </article>
+
+            <article class="platform-card" id="ios">
+              <div class="platform-media phones">
+                <img class="on-light" src="images/en-ios-translate.png" width="1206" height="2622" loading="lazy" alt="The Langria iPhone app translating text" /><img class="on-dark" src="images/en-ios-translate-dark.png" width="1206" height="2622" loading="lazy" alt="The Langria iPhone app translating text" />
+                <img src="images/en-ios-photo.png" width="1206" height="2622" loading="lazy" alt="Text read from a photo of a sign and translated" />
+                <img class="watch" src="images/en-ios-watch.png" width="422" height="514" loading="lazy" alt="A translation on Apple Watch" />
+              </div>
+              <div class="platform-text">
+                <h2>iPhone / iPad / Apple Watch</h2>
+                <ul class="checks">
+                  <li>Text in photos from the camera or your library is read on the device; only the text is sent, never the image.</li>
+                  <li>Voice input, and reading the translation aloud.</li>
+                  <li>Share → Langria translates text from other apps in the share sheet; from Safari, the selected text or the page.</li>
+                  <li>“Translate with Langria” for Siri, Shortcuts and the Action button.</li>
+                  <li>The Apple Watch app calls the AI service from the watch: speak, scribble or type.</li>
+                  <li>Keys are kept in the keychain and can be locked with Face ID.</li>
+                </ul>
+                <a class="store-badge" href="https://apps.apple.com/app/id6828902876"><img class="on-light" src="images/app-store-en-black.svg" width="120" height="40" alt="Download on the App Store" /><img class="on-dark" src="images/app-store-en-white.svg" width="120" height="40" alt="Download on the App Store" /></a>
+              </div>
+            </article>
+
+            <article class="platform-card reverse" id="android">
+              <div class="platform-media phones">
+                <img class="on-light" src="images/en-android-translate.png" width="1080" height="1920" loading="lazy" alt="The Langria Android app translating text" /><img class="on-dark" src="images/en-android-translate-dark.png" width="1080" height="1920" loading="lazy" alt="The Langria Android app translating text" />
+              </div>
+              <div class="platform-text">
+                <h2>Android</h2>
+                <ul class="checks">
+                  <li>Text in photos from the camera or the photo picker is read on the device (ML Kit); only the text is sent.</li>
+                  <li>Voice input, and reading the translation aloud.</li>
+                  <li>Text shared from another app, or picked with “Langria” in the text selection menu, is translated right away.</li>
+                  <li>On tablets and wide windows, the original and the translation sit side by side.</li>
+                  <li>Keys are encrypted with the Android Keystore and can be locked with your fingerprint, face or screen lock.</li>
+                </ul>
+                <a class="store-badge" href="https://play.google.com/store/apps/details?id=net.langria.app"><img src="images/google-play-en.png" width="134" height="40" alt="Get it on Google Play" /></a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="block" id="demo">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>Translation modes</h2>
+            <p>Five modes, in every app. The same Japanese sentence in each:</p>
+          </div>
+
+          <div class="playground tabs">
+            <div class="playground-grid">
+              <div class="playground-source">
+                <span class="pane-label"><i></i>Original (Japanese)</span>
+                <p class="source-quote" lang="ja">「本日の軽量アップデートにより起動時間が半分になりました。特別な操作は不要です。お好きなタイミングで再読み込みしてください。」</p>
+              </div>
+              <div class="playground-output">
+                <div class="tabs-bar" role="tablist" focusgroup="tablist nomemory" aria-label="Translation modes">
+                  <button type="button" role="tab" id="tab-faithful" aria-selected="true" focusgroupstart>Faithful</button>
+                  <button type="button" role="tab" id="tab-natural" aria-selected="false" tabindex="-1">Natural</button>
+                  <button type="button" role="tab" id="tab-business" aria-selected="false" tabindex="-1">Business</button>
+                  <button type="button" role="tab" id="tab-casual" aria-selected="false" tabindex="-1">Casual &amp; social</button>
+                  <button type="button" role="tab" id="tab-technical" aria-selected="false" tabindex="-1">Technical</button>
+                </div>
+                <div class="tab-panels">
+                  <div role="tabpanel" aria-labelledby="tab-faithful" tabindex="0">
+                    <div class="panel-inner">
+                      <p class="translated-quote">“Due to today’s lightweight update, startup time has been reduced by half. No special action is required. Please reload at your preferred timing.”</p>
+                      <div class="panel-meta"><span>Close to the original wording and structure.</span></div>
+                    </div>
+                  </div>
+                  <div role="tabpanel" aria-labelledby="tab-natural" hidden="until-found">
+                    <div class="panel-inner">
+                      <p class="translated-quote">“Today’s lightweight update cuts startup time in half. Nothing to configure—just reload whenever you’re ready.”</p>
+                      <div class="panel-meta"><span>Reads as if written in the target language.</span></div>
+                    </div>
+                  </div>
+                  <div role="tabpanel" aria-labelledby="tab-business" hidden="until-found">
+                    <div class="panel-inner">
+                      <p class="translated-quote">“Following today’s lightweight update, startup times have been reduced by 50%. No action is required on your part—please refresh at your convenience.”</p>
+                      <div class="panel-meta"><span>Formal wording for emails and announcements.</span></div>
+                    </div>
+                  </div>
+                  <div role="tabpanel" aria-labelledby="tab-casual" hidden="until-found">
+                    <div class="panel-inner">
+                      <p class="translated-quote">“We just dropped a lighter update that cuts startup time in half! Nothing you need to do—just hit refresh whenever you feel like it.”</p>
+                      <div class="panel-meta"><span>Conversational, for chats and posts.</span></div>
+                    </div>
+                  </div>
+                  <div role="tabpanel" aria-labelledby="tab-technical" hidden="until-found">
+                    <div class="panel-inner">
+                      <p class="translated-quote">“Today’s lightweight update reduces startup latency by 50%. No manual migration is required; reload the session when ready.”</p>
+                      <div class="panel-meta"><span>Precise terms for documentation.</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="block tonal" id="get-started">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>Getting started</h2>
           </div>
 
           <div class="byok-grid">
-            <article class="bento-card bento-span-5 reveal">
-              <div>
-                <div class="stat-hero"><strong>$0</strong><span>/ month to Langria</span></div>
-                <h3>Start free in two minutes</h3>
-                <p>The extension and apps are free to install. A free Gemini API key from <a href="https://aistudio.google.com/apikey">Google AI Studio</a> is enough to get started, and OpenAI or Anthropic keys work too.</p>
-              </div>
+            <article class="bento-card bento-span-12">
+              <ol class="steps-inline">
+                <li>
+                  <h3>Get an API key</h3>
+                  <p>From <a href="https://aistudio.google.com/apikey">Google AI Studio</a> (Gemini, free tier), <a href="https://platform.openai.com/api-keys">OpenAI</a> or <a href="https://console.anthropic.com/settings/keys">Anthropic</a>. Until a key is saved, Langria shows where to get one.</p>
+                </li>
+                <li>
+                  <h3>Install an app</h3>
+                  <p>Add the Chrome extension, install the iOS or Android app, or open the web app.</p>
+                </li>
+                <li>
+                  <h3>Paste the key in Settings</h3>
+                  <p>Then translate a page, selected text, a photo or what you say.</p>
+                </li>
+              </ol>
             </article>
 
-            <article class="bento-card bento-span-7 reveal">
+            <article class="bento-card bento-span-7">
               <div>
-                <h3>Private by architecture, not just policy</h3>
-                <p>Your text travels directly from your browser or phone to the AI service you pick. There is no Langria server, no analytics in the extension or apps, and keys can be locked with a passkey, Face ID, or fingerprint.</p>
+                <h3>Where your text goes</h3>
+                <p>Only when you ask for a translation, straight from your browser or device to the AI service you chose. There is no Langria server, and no analytics in the extension or the apps. See the <a href="privacy/">privacy policy</a>.</p>
               </div>
               <div class="privacy-flow" aria-hidden="true">
                 <span class="flow-node">Your device</span>
-                <span class="flow-link"><span class="flow-badge">Direct HTTPS · No Langria server</span><span class="flow-line"></span></span>
-                <span class="flow-node">OpenAI / Claude / Gemini</span>
+                <span class="flow-link"><span class="flow-badge">HTTPS, direct</span><span class="flow-line"></span></span>
+                <span class="flow-node">AI service</span>
               </div>
             </article>
 
-            <article class="bento-card bento-span-12 reveal" id="get-started">
+            <article class="bento-card bento-span-5">
               <div>
-                <span class="kicker">How it works</span>
-                <h3>From install to your first translation in under a minute</h3>
+                <h3>Cost</h3>
+                <p>The extension and the apps are free. The AI service bills any usage to your API key. The iOS and Android apps show a banner ad; the text you translate is never used for ads.</p>
               </div>
-              <ol class="steps-inline">
-                <li>
-                  <h3>Get a free API key</h3>
-                  <p>Grab a free Gemini key at <a href="https://aistudio.google.com/apikey">Google AI Studio</a>, or use an existing OpenAI or Anthropic key.</p>
-                </li>
-                <li>
-                  <h3>Install Langria</h3>
-                  <p>Add the Chrome extension, install the iOS or Android app, or open the web app and paste your key in Settings.</p>
-                </li>
-                <li>
-                  <h3>Read without barriers</h3>
-                  <p>Translate web pages, highlighted text, photos, and speech into any language you choose.</p>
-                </li>
-              </ol>
             </article>
           </div>
         </div>
@@ -269,58 +334,21 @@
 
       <section class="block">
         <div class="wrap">
-          <div class="section-head center">
-            <span class="kicker">See it in action</span>
-            <h2>Watch a full page switch languages</h2>
+          <div class="section-head">
+            <h2>Demo video</h2>
+            <p>The Chrome extension translating a whole page.</p>
           </div>
-          <figure class="video reveal">
+          <figure class="video">
             <div class="video-frame"><iframe src="https://www.youtube.com/embed/pljnY8G_Ywo" title="Langria Chrome extension demo" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <figcaption>If the video does not play, <a href="https://www.youtube.com/watch?v=pljnY8G_Ywo">watch it on YouTube</a></figcaption>
           </figure>
         </div>
       </section>
 
-      <section class="block tonal" id="download">
+      <section class="block tonal" id="faq" aria-labelledby="faq-heading">
         <div class="wrap">
-          <div class="section-head center">
-            <span class="kicker">Download</span>
-            <h2>Get Langria free on your devices</h2>
-            <p>Pick your platforms—every version is free to install and ready in minutes.</p>
-          </div>
-          <div class="downloads">
-            <div class="download reveal" id="install">
-              <div class="download-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5h7.8M9 13.8l-3.9-6.7M15 13.8l-3.9 6.7"/></svg></div>
-              <h3>Chrome extension</h3>
-              <p>Translate entire web pages and selected text without leaving the tab.</p>
-              <a class="store-badge" href="https://chromewebstore.google.com/detail/nkoehfnflmidmigojnlfldmmgjnnkmoa"><img class="on-light" src="images/chrome-web-store.png" width="142" height="40" alt="Available in the Chrome Web Store" /><img class="on-dark" src="images/chrome-web-store-border.png" width="142" height="40" alt="Available in the Chrome Web Store" /></a>
-            </div>
-            <div class="download reveal">
-              <div class="download-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg></div>
-              <h3>iPhone / iPad</h3>
-              <p>Text, voice, camera OCR, and Share Sheet. iOS 17+, includes Apple Watch.</p>
-              <a class="store-badge" href="https://apps.apple.com/app/id6828902876"><img class="on-light" src="images/app-store-en-black.svg" width="120" height="40" alt="Download on the App Store" /><img class="on-dark" src="images/app-store-en-white.svg" width="120" height="40" alt="Download on the App Store" /></a>
-            </div>
-            <div class="download reveal" id="android">
-              <div class="download-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="3" width="13" height="18" rx="2.5"/><path d="M9.5 18h5"/></svg></div>
-              <h3>Android</h3>
-              <p>Text, voice, photo OCR, and share menu. Android 11 or later.</p>
-              <a class="store-badge" href="https://play.google.com/store/apps/details?id=net.langria.app"><img src="images/google-play-en.png" width="134" height="40" alt="Get it on Google Play" /></a>
-            </div>
-            <div class="download reveal">
-              <div class="download-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></div>
-              <h3>Web app</h3>
-              <p>Open in any desktop or mobile browser. Nothing to install.</p>
-              <a class="button" href="app/">Open the web app</a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="block" id="faq" aria-labelledby="faq-heading">
-        <div class="wrap">
-          <div class="section-head center">
-            <span class="kicker">FAQ</span>
-            <h2 id="faq-heading">Questions and answers</h2>
+          <div class="section-head">
+            <h2 id="faq-heading">FAQ</h2>
           </div>
           <div class="faq">
             <details>
@@ -332,6 +360,10 @@
               <div><p>An API key lets Langria use an AI service on your behalf. Get one from <a href="https://aistudio.google.com/apikey">Google AI Studio</a> (Gemini, free tier available), <a href="https://platform.openai.com/api-keys">OpenAI</a> or <a href="https://console.anthropic.com/settings/keys">Anthropic</a>. Until a key is saved, Langria shows you where to get one.</p></div>
             </details>
             <details>
+              <summary>Can I use a local model or another service?</summary>
+              <div><p>In the web app, yes: choose “Compatible” and enter the base URL of any server with the OpenAI Chat Completions API, such as OpenRouter, Groq, DeepSeek, Ollama or LM Studio. The server must allow requests from the page (CORS). See <a href="#compatible">OpenAI-compatible API</a> above and the <a href="https://github.com/shigeya-t/Langria#openai-compatible-api">README</a>. The extension and the mobile apps support ChatGPT, Claude and Gemini only.</p></div>
+            </details>
+            <details>
               <summary>What happens to my text?</summary>
               <div><p>It is sent directly from your browser or device to the AI service you chose, only when you ask for a translation. Langria has no server of its own, and there are no analytics in the extension or the apps. Photos are read on the device, and only the recognized text is sent. API keys can be encrypted with a passkey (Touch ID, etc.) or a passphrase, or locked with Face ID or your fingerprint on mobile. See the <a href="privacy/">privacy policy</a> for details.</p></div>
             </details>
@@ -339,7 +371,7 @@
               <summary>Which languages are supported?</summary>
               <div><p>English, Japanese, Chinese, Korean, Spanish, French, German and many more are in the list, and you can type the name of any other language. Langria’s own interface is available in English and Japanese.</p></div>
             </details>
-            <details>
+            <details id="faq-self-host">
               <summary>Can I host the web app myself?</summary>
               <div><p>Yes, and we recommend it for regular use: the web app on this site is a demo. It is a static site with no build step, so you can put the files from the <a href="https://github.com/shigeya-t/Langria">GitHub repository</a> on any web server or run it on <code>localhost</code>. It is also available as a container image of about 1 MB: run <code>docker run --rm -p 8080:8080 ghcr.io/shigeya-t/langria</code> and open <code>http://localhost:8080</code>. See the <a href="https://github.com/shigeya-t/Langria#about-the-server">README</a>.</p></div>
             </details>
@@ -347,20 +379,6 @@
               <summary>Can I install the extension from the source code?</summary>
               <div><p>Yes. Download or clone the <a href="https://github.com/shigeya-t/Langria">GitHub repository</a>, open <code>chrome://extensions</code>, turn on “Developer mode”, click “Load unpacked” and select the <code>extension</code> folder. It is not updated automatically: after pulling new code, press Langria’s reload button (↻). See the <a href="https://github.com/shigeya-t/Langria#loading-from-the-repository-development">README</a> for details.</p></div>
             </details>
-          </div>
-        </div>
-      </section>
-
-      <section class="closing">
-        <div class="wrap">
-          <div class="closing-card reveal">
-            <h2>Ready to read the web without language barriers?</h2>
-            <p>Install Langria for free, paste a free Gemini key, and translate your first page in under a minute.</p>
-            <div class="cta">
-              <a class="button" href="https://chromewebstore.google.com/detail/nkoehfnflmidmigojnlfldmmgjnnkmoa">Add to Chrome — Free</a>
-              <a class="button secondary" href="#download">iOS &amp; Android apps</a>
-              <a class="button secondary" href="app/">Try Web App</a>
-            </div>
           </div>
         </div>
       </section>

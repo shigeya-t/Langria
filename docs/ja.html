@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Langria – AI翻訳</title>
-    <meta name="description" content="ChatGPT・Claude・Gemini で、Webページ・選んだ文章・写真・声をその場で翻訳。月額0円・サーバー非経由。Chrome拡張機能、iPhone / iPad / Apple Watch、Android、Webアプリに対応。" />
+    <meta name="description" content="Langria は、ChatGPT・Claude・Gemini・OpenAI互換API と自分のAPIキーで、Webページ・文章・写真・声を翻訳します。Chrome拡張機能、Webアプリ、iPhone / iPad / Apple Watch アプリ、Androidアプリ（いずれも無料）。" />
     <link rel="canonical" href="https://langria.net/ja.html" />
     <link rel="alternate" hreflang="en" href="https://langria.net/" />
     <link rel="alternate" hreflang="ja" href="https://langria.net/ja.html" />
@@ -28,187 +28,50 @@
       <div class="wrap">
         <a class="brand" href="ja.html"><img class="brand-mark" src="favicon.svg" alt="" />Langria</a>
         <nav class="site-nav" aria-label="セクション">
-          <a href="#extension">対応アプリ</a>
-          <a href="#features">選ばれる理由</a>
-          <a href="#get-started">使い方</a>
+          <a href="#download">アプリ</a>
+          <a href="#features">機能</a>
+          <a href="#services">AIサービス</a>
+          <a href="#get-started">はじめ方</a>
           <a href="#faq">よくある質問</a>
         </nav>
         <div class="header-actions">
           <nav class="lang-switch" aria-label="言語"><a href="./" lang="en">English</a> | 日本語</nav>
           <button class="theme-toggle" id="themeToggle" type="button" aria-label="ダークモード" title="ダークモード" aria-pressed="false" hidden><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.2M12 18.8V21M4.2 12H2M22 12h-2.2M5.6 5.6l1.5 1.5M16.9 16.9l1.5 1.5M18.4 5.6l-1.5 1.5M7.1 16.9l-1.5 1.5"/></svg><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg></button>
-          <a class="nav-cta" href="#download">無料ではじめる</a>
         </div>
       </div>
     </header>
 
     <main>
-      <section class="hero">
+      <section class="hero" id="download">
         <div class="wrap">
-          <p class="spark-pill">
-            <svg class="spark-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>
-            月額0円 · アカウント不要 · サーバー非経由
-          </p>
-          <h1>好きなAIで、<br />読んでいる<em>その場で翻訳。</em></h1>
-          <p class="lead">ChatGPT・Claude・Gemini を、Chrome・iPhone・Android・Web に。翻訳のたびにタブを切り替える手間をなくし、ページの見た目はそのままに、文脈ごと自然な日本語へ。</p>
-          <div class="cta">
-            <a class="button" href="https://chromewebstore.google.com/detail/nkoehfnflmidmigojnlfldmmgjnnkmoa?hl=ja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Chrome に追加（無料）</a>
-            <a class="button secondary" href="app/">ブラウザで今すぐ試す</a>
-          </div>
+          <h1>Langria：Chrome・Web・iPhone・Android の<wbr />AI翻訳ツール</h1>
+          <p class="lead">ChatGPT・Claude・Gemini・OpenAI互換API と自分のAPIキーで、Webページ・文章・写真・声を翻訳します。無料・<a href="https://github.com/shigeya-t/Langria">オープンソース</a>。アカウント登録は不要で、Langria のサーバーもありません（端末からAIサービスへ直接送ります）。</p>
 
-          <div class="hero-dock">
-            <div class="platform-jumps" aria-label="対応プラットフォームへ移動">
-              <a href="#extension">Chrome 拡張機能</a>
-              <a href="#ios">iPhone / iPad / Watch</a>
-              <a href="#android">Android</a>
-              <a href="#web-app">Web アプリ</a>
+          <div class="downloads">
+            <div class="download" id="install">
+              <div class="download-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5h7.8M9 13.8l-3.9-6.7M15 13.8l-3.9 6.7"/></svg></div>
+              <h2>Chrome拡張機能</h2>
+              <p>表示中のページをそのままの見た目で翻訳。選んだ文章だけの翻訳も。パソコンの Chrome 用。</p>
+              <a class="store-badge" href="https://chromewebstore.google.com/detail/nkoehfnflmidmigojnlfldmmgjnnkmoa?hl=ja"><img class="on-light" src="images/chrome-web-store.png" width="142" height="40" alt="Available in the Chrome Web Store" /><img class="on-dark" src="images/chrome-web-store-border.png" width="142" height="40" alt="Available in the Chrome Web Store" /></a>
             </div>
-            <div class="provider-pills" aria-label="対応AIサービス">
-              <span class="provider-pill"><span class="provider-orb orb-openai" aria-hidden="true">◉</span>ChatGPT</span>
-              <span class="provider-pill"><span class="provider-orb orb-anthropic" aria-hidden="true">A</span>Claude</span>
-              <span class="provider-pill"><span class="provider-orb orb-gemini" aria-hidden="true">✦</span>Gemini</span>
+            <div class="download">
+              <div class="download-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></div>
+              <h2>Webアプリ</h2>
+              <p>入力・貼り付けた文章を翻訳。ブラウザで開くだけで、インストール不要。OpenAI互換APIも使えます。</p>
+              <a class="button" href="app/">Webアプリを開く</a>
             </div>
-          </div>
-
-          <div class="hero-stage">
-            <div class="browser-shell">
-              <div class="browser-bar" aria-hidden="true">
-                <div class="browser-dots"><i></i><i></i><i></i></div>
-                <span class="browser-pill">レイアウト崩れゼロ · Alt+Shift+T で即原文</span>
-              </div>
-              <img class="on-light" src="images/ja-extension-layout-light.png" width="1280" height="800" alt="日本語のWebページと、同じレイアウトのまま英語に翻訳したページ" /><img class="on-dark" src="images/ja-3-layout.png" width="1280" height="800" alt="日本語のWebページと、同じレイアウトのまま英語に翻訳したページ" />
+            <div class="download">
+              <div class="download-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg></div>
+              <h2>iPhone / iPad / Apple Watch</h2>
+              <p>文章・写真・声・共有シートから翻訳。iOS 17 以降。Apple Watch アプリは watchOS 10 以降。</p>
+              <a class="store-badge" href="https://apps.apple.com/jp/app/id6828902876"><img class="on-light" src="images/app-store-ja-black.svg" width="109" height="40" alt="App Store からダウンロード" /><img class="on-dark" src="images/app-store-ja-white.svg" width="109" height="40" alt="App Store からダウンロード" /></a>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="block tonal" id="demo">
-        <div class="wrap">
-          <div class="section-head center">
-            <span class="kicker">翻訳スタイル</span>
-            <h2>直訳ではなく、<wbr />「ちょうどいい訳」を。</h2>
-            <p>5つの翻訳スタイルを切り替えて、同じ英文がどう変わるか試してみてください。</p>
-          </div>
-
-          <div class="playground tabs reveal">
-            <div class="playground-grid">
-              <div class="playground-source">
-                <span class="pane-label"><i></i>原文（英語）</span>
-                <p class="source-quote" lang="en">“We’re rolling out a lighter update today that cuts startup time in half—no action needed on your end, just refresh when you’re ready.”</p>
-                <p class="source-hint">多数の言語に対応し、一覧にない言語も名前を入力して指定できます。</p>
-              </div>
-              <div class="playground-output">
-                <div class="tabs-bar" role="tablist" focusgroup="tablist nomemory" aria-label="翻訳スタイル">
-                  <button type="button" role="tab" id="tab-natural" aria-selected="true" focusgroupstart>自然な訳</button>
-                  <button type="button" role="tab" id="tab-faithful" aria-selected="false" tabindex="-1">原文に忠実</button>
-                  <button type="button" role="tab" id="tab-business" aria-selected="false" tabindex="-1">ビジネス</button>
-                  <button type="button" role="tab" id="tab-casual" aria-selected="false" tabindex="-1">会話・SNS</button>
-                  <button type="button" role="tab" id="tab-technical" aria-selected="false" tabindex="-1">技術文書</button>
-                </div>
-                <div class="tab-panels">
-                  <div role="tabpanel" aria-labelledby="tab-natural" tabindex="0">
-                    <div class="panel-inner">
-                      <p class="translated-quote">「本日の軽量アップデートで起動時間が半分になります。特別な操作はいりません。タイミングの良いときに再読み込みしてください。」</p>
-                      <div class="panel-meta"><span>記事やWebページをストレスなく読むための自然な日本語。</span><a href="app/">自分の文章で試す →</a></div>
-                    </div>
-                  </div>
-                  <div role="tabpanel" aria-labelledby="tab-faithful" hidden="until-found">
-                    <div class="panel-inner">
-                      <p class="translated-quote">「起動時間を半分に短縮する、より軽量なアップデートを本日展開します。お客様側での操作は不要で、準備ができたら更新するだけです。」</p>
-                      <div class="panel-meta"><span>原文のニュアンスや構成をできるだけ正確に保ちます。</span><a href="app/">自分の文章で試す →</a></div>
-                    </div>
-                  </div>
-                  <div role="tabpanel" aria-labelledby="tab-business" hidden="until-found">
-                    <div class="panel-inner">
-                      <p class="translated-quote">「本日、起動時間を半減させる軽量アップデートを配信いたします。お客様にてお手続きいただく必要はございませんので、ご都合のよいタイミングで再読み込みをお願いいたします。」</p>
-                      <div class="panel-meta"><span>メールや案内文、取引先への連絡にそのまま使える丁寧な文体。</span><a href="app/">自分の文章で試す →</a></div>
-                    </div>
-                  </div>
-                  <div role="tabpanel" aria-labelledby="tab-casual" hidden="until-found">
-                    <div class="panel-inner">
-                      <p class="translated-quote">「今日、起動が半分の速さになる軽量アプデを配信するよ！特別な設定はいらないから、好きなタイミングでリロードしてね。」</p>
-                      <div class="panel-meta"><span>SNS の投稿やチャット、カジュアルな返信にぴったり。</span><a href="app/">自分の文章で試す →</a></div>
-                    </div>
-                  </div>
-                  <div role="tabpanel" aria-labelledby="tab-technical" hidden="until-found">
-                    <div class="panel-inner">
-                      <p class="translated-quote">「起動時間を 50% 短縮する軽量アップデートを本日ロールアウトします。ユーザー側の対応は不要です。任意のタイミングでページをリロードしてください。」</p>
-                      <div class="panel-meta"><span>リリースノートやドキュメント向けの正確で簡潔な表現。</span><a href="app/">自分の文章で試す →</a></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div class="download">
+              <div class="download-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="3" width="13" height="18" rx="2.5"/><path d="M9.5 18h5"/></svg></div>
+              <h2>Android</h2>
+              <p>文章・写真・声・共有／文字選択メニューから翻訳。Android 11 以降。</p>
+              <a class="store-badge" href="https://play.google.com/store/apps/details?id=net.langria.app&amp;hl=ja"><img src="images/google-play-ja.png" width="135" height="40" alt="Google Play で手に入れよう" /></a>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="block">
-        <div class="wrap">
-          <div class="section-head center">
-            <span class="kicker">対応アプリ</span>
-            <h2>読む場所すべてに、いつものAI翻訳を</h2>
-            <p>Chrome・スマホ・Apple Watch・Web。どの画面でも同じAIモデルと翻訳スタイルでシームレスに使えます。</p>
-          </div>
-
-          <div class="platform-stack">
-            <article class="platform-card reveal" id="extension">
-              <div class="platform-media">
-                <img class="on-light" src="images/ja-extension-selection-light.png" width="1280" height="800" loading="lazy" alt="選択した文章の訳文を吹き出しで表示した画面" /><img class="on-dark" src="images/ja-2-selection.png" width="1280" height="800" loading="lazy" alt="選択した文章の訳文を吹き出しで表示した画面" />
-              </div>
-              <div class="platform-text">
-                <span class="kicker">Chrome 拡張機能</span>
-                <h2>ページ丸ごとも、気になった一文も。</h2>
-                <p>読んでいるページをワンクリックでそのまま翻訳。メニューや画像は崩れません。一部だけ知りたいときは、選んで右クリックすれば吹き出しで即座に訳が出ます。</p>
-                <ul class="checks">
-                  <li>画面に見えている部分から先に訳し、残りはスクロールに合わせて翻訳。</li>
-                  <li><kbd>Alt+Shift+T</kbd> でいつでも一瞬で原文へ切り替え可能。</li>
-                  <li>ChatGPT・Claude・Gemini を自由に切り替え、モデルもサービスごとに選択。</li>
-                </ul>
-                <a class="store-badge" href="https://chromewebstore.google.com/detail/nkoehfnflmidmigojnlfldmmgjnnkmoa?hl=ja"><img class="on-light" src="images/chrome-web-store.png" width="142" height="40" alt="Available in the Chrome Web Store" /><img class="on-dark" src="images/chrome-web-store-border.png" width="142" height="40" alt="Available in the Chrome Web Store" /></a>
-              </div>
-            </article>
-
-            <article class="platform-card reverse mobile-stage reveal" id="ios">
-              <div class="platform-media phones">
-                <img class="on-light" src="images/ja-ios-translate.png" width="1206" height="2622" loading="lazy" alt="Langria の iPhone アプリで文章を翻訳した画面" /><img class="on-dark" src="images/ja-ios-translate-dark.png" width="1206" height="2622" loading="lazy" alt="Langria の iPhone アプリで文章を翻訳した画面" />
-                <img src="images/ja-ios-photo.png" width="1206" height="2622" loading="lazy" alt="写真から読み取った文字を翻訳した画面" />
-                <img class="watch" src="images/ja-ios-watch.png" width="422" height="514" loading="lazy" alt="Apple Watch で翻訳した画面" />
-              </div>
-              <div class="platform-text">
-                <span class="kicker">iPhone · iPad · Apple Watch · Android</span>
-                <h2>撮って、話して、手首でも。</h2>
-                <p>旅先の看板やメニューを撮る、スマホに話しかける、ほかのアプリから文章を共有する。日常のあらゆる場面で数秒で翻訳します。</p>
-                <ul class="checks">
-                  <li>写真の文字認識（OCR）は端末内で完結。送るのは文字だけで、画像は送りません。</li>
-                  <li>音声入力と訳文の読み上げに対応。会話のキャッチボールにも。</li>
-                  <li>iPhone は共有シート・Siri・ショートカット、Android は共有・文字選択メニューから直接翻訳。</li>
-                  <li>Apple Watch 単体でも、手首だけでサッと翻訳できます。</li>
-                </ul>
-                <div class="badges">
-                  <a class="store-badge" href="https://apps.apple.com/jp/app/id6828902876"><img class="on-light" src="images/app-store-ja-black.svg" width="109" height="40" alt="App Store からダウンロード" /><img class="on-dark" src="images/app-store-ja-white.svg" width="109" height="40" alt="App Store からダウンロード" /></a>
-                  <a class="store-badge" href="https://play.google.com/store/apps/details?id=net.langria.app&amp;hl=ja"><img src="images/google-play-ja.png" width="135" height="40" alt="Google Play で手に入れよう" /></a>
-                </div>
-              </div>
-            </article>
-
-            <article class="platform-card reveal" id="web-app">
-              <div class="platform-media">
-                <img class="on-light" src="images/ja-web-app-light.png" width="1280" height="948" loading="lazy" alt="Langria のWebアプリで英語の文章を日本語に翻訳した画面" /><img class="on-dark" src="images/ja-web-app-dark.png" width="1280" height="948" loading="lazy" alt="Langria のWebアプリで英語の文章を日本語に翻訳した画面" />
-              </div>
-              <div class="platform-text">
-                <span class="kicker">Web アプリ</span>
-                <h2>開くだけ。返信までワンタップ。</h2>
-                <p>インストール不要。どのブラウザでも文章を入力・貼り付けるだけで言語を自動判別し、入力の手を止めた瞬間に翻訳が始まります。</p>
-                <ul class="checks">
-                  <li>入れ替えボタンひとつで、受け取った文章への返信もすぐ作成。</li>
-                  <li>よく使う言語ペアを覚え、翻訳の向きを自動で切り替え。</li>
-                  <li>訳文を翻訳先の言語で読み上げ。</li>
-                  <li>OpenRouter や手元の Ollama など、OpenAI互換APIにも対応。</li>
-                  <li>バックエンドなし・登録不要。APIキーはブラウザの中だけに保存。</li>
-                </ul>
-                <a class="button" href="app/">Webアプリを開く</a>
-              </div>
-            </article>
           </div>
         </div>
       </section>
@@ -216,51 +79,253 @@
       <section class="block tonal" id="features">
         <div class="wrap">
           <div class="section-head">
-            <span class="kicker">選ばれる理由</span>
-            <h2>なぜ無料？ 自分のAPIキーで、直接AIにつなぐから。</h2>
-            <p>月額サブスク型のAI翻訳サービスとは違い、間に仲介サーバーを挟みません。コストもプライバシーも、すべてあなたの手元に。</p>
+            <h2>アプリごとの機能</h2>
+            <p>どれも、一覧から選んだ言語か、名前を入力した言語に翻訳します。翻訳モードは5種類です。</p>
+          </div>
+          <div class="table-scroll">
+            <table class="feature-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span class="sr-only">機能</span></th>
+                  <th scope="col"><a href="#extension">Chrome拡張機能</a></th>
+                  <th scope="col"><a href="#web-app">Webアプリ</a></th>
+                  <th scope="col"><a href="#ios">iPhone / iPad</a></th>
+                  <th scope="col"><a href="#android">Android</a></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">表示中のページを翻訳</th><td><span class="yes" aria-hidden="true">✓</span>レイアウトを保ったままページ上で</td><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>Safari の共有シートから</td><td class="no">—</td></tr>
+                <tr><th scope="row">選んだ文章を翻訳</th><td><span class="yes" aria-hidden="true">✓</span>右クリックメニュー</td><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>共有シート</td><td><span class="yes" aria-hidden="true">✓</span>文字選択メニュー・共有</td></tr>
+                <tr><th scope="row">入力・貼り付けた文章を翻訳</th><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応</td></tr>
+                <tr><th scope="row">写真の文字を翻訳 <small>（文字は端末内で読み取り）</small></th><td class="no">—</td><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応</td></tr>
+                <tr><th scope="row">音声入力</th><td class="no">—</td><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応</td></tr>
+                <tr><th scope="row">訳文の読み上げ</th><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応</td></tr>
+                <tr><th scope="row">Apple Watch アプリ</th><td class="no">—</td><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>あり</td><td class="no">—</td></tr>
+                <tr><th scope="row">ChatGPT / Claude / Gemini</th><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応</td></tr>
+                <tr><th scope="row"><a href="#compatible">OpenAI互換API</a></th><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>対応</td><td class="no">—</td><td class="no">—</td></tr>
+                <tr><th scope="row">APIキーのロック</th><td>パスキー・パスフレーズ</td><td>パスキー・パスフレーズ</td><td>Face ID・Touch ID・パスコード</td><td>指紋・顔・画面ロック</td></tr>
+                <tr><th scope="row">広告</th><td>なし</td><td>なし</td><td>バナー</td><td>バナー</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">— は非対応。このサイトのWebアプリはお試し用のデモです。<a href="#faq-self-host">自分の環境に置く</a>こともできます。</p>
+        </div>
+      </section>
+
+      <section class="block" id="services">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>使えるAIサービス</h2>
+            <p>次のどれかのAPIキーを使います。モデルは選べます。利用料がかかる場合は、そのサービスからキーの持ち主に請求されます。</p>
+          </div>
+          <div class="services">
+            <div class="service">
+              <h3><span class="provider-orb orb-openai" aria-hidden="true">◉</span>ChatGPT</h3>
+              <p>OpenAI。キーは <a href="https://platform.openai.com/api-keys">platform.openai.com</a> で取得。</p>
+            </div>
+            <div class="service">
+              <h3><span class="provider-orb orb-anthropic" aria-hidden="true">A</span>Claude</h3>
+              <p>Anthropic。キーは <a href="https://console.anthropic.com/settings/keys">console.anthropic.com</a> で取得。</p>
+            </div>
+            <div class="service">
+              <h3><span class="provider-orb orb-gemini" aria-hidden="true">✦</span>Gemini</h3>
+              <p>Google。キーは <a href="https://aistudio.google.com/apikey">Google AI Studio</a> で取得。無料枠で始められます。</p>
+            </div>
+            <div class="service wide" id="compatible">
+              <h3><span class="provider-orb orb-compatible" aria-hidden="true">⇄</span>OpenAI互換API <span class="tag">Webアプリのみ</span></h3>
+              <p>OpenAI の Chat Completions API に対応したサーバーで翻訳できます。OpenRouter、Groq、DeepSeek や、手元のパソコンの Ollama・LM Studio など。</p>
+              <ul class="checks">
+                <li>設定で、ベース URL（例: <code>https://openrouter.ai/api/v1</code>、Ollama なら <code>http://localhost:11434/v1</code>）、必要ならAPIキー、モデル名を入力します。</li>
+                <li>URL は https にします。<code>http://localhost</code> と <code>http://127.0.0.1</code> だけは http でも使えます。</li>
+                <li>ブラウザから直接サーバーへ送るため、サーバー側でページのオリジンを許可（CORS）する必要があります。Ollama は <code>OLLAMA_ORIGINS</code> を設定、LM Studio は「Enable CORS」をオンにします。</li>
+              </ul>
+              <a href="https://github.com/shigeya-t/Langria/blob/master/README.ja.md#openai互換api">詳しい設定は README へ →</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="block tonal">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>各アプリ</h2>
+          </div>
+
+          <div class="platform-stack">
+            <article class="platform-card" id="extension">
+              <div class="platform-media">
+                <img class="on-light" src="images/ja-extension-layout-light.png" width="1280" height="800" loading="lazy" alt="日本語のWebページと、同じレイアウトのまま英語に翻訳したページ" /><img class="on-dark" src="images/ja-3-layout.png" width="1280" height="800" loading="lazy" alt="日本語のWebページと、同じレイアウトのまま英語に翻訳したページ" />
+              </div>
+              <div class="platform-text">
+                <h2>Chrome拡張機能</h2>
+                <ul class="checks">
+                  <li>ツールバーのポップアップの「このページを翻訳」で、ページの文字をその場で訳文に置き換えます。メニュー・画像・レイアウトはそのまま。</li>
+                  <li>画面に見えている部分から先に訳し、残りはスクロールに合わせて訳します。「もっと見る」などで後から出た文章も訳します。</li>
+                  <li>文章を選んで右クリック →「Langria で「…」を翻訳」で、吹き出しに訳文を出します。</li>
+                  <li><kbd>Alt+Shift+T</kbd> で訳文と原文を切り替えます。</li>
+                </ul>
+                <a class="store-badge" href="https://chromewebstore.google.com/detail/nkoehfnflmidmigojnlfldmmgjnnkmoa?hl=ja"><img class="on-light" src="images/chrome-web-store.png" width="142" height="40" alt="Available in the Chrome Web Store" /><img class="on-dark" src="images/chrome-web-store-border.png" width="142" height="40" alt="Available in the Chrome Web Store" /></a>
+              </div>
+            </article>
+
+            <article class="platform-card reverse" id="web-app">
+              <div class="platform-media">
+                <img class="on-light" src="images/ja-web-app-light.png" width="1280" height="948" loading="lazy" alt="Langria のWebアプリで英語の文章を日本語に翻訳した画面" /><img class="on-dark" src="images/ja-web-app-dark.png" width="1280" height="948" loading="lazy" alt="Langria のWebアプリで英語の文章を日本語に翻訳した画面" />
+              </div>
+              <div class="platform-text">
+                <h2>Webアプリ</h2>
+                <ul class="checks">
+                  <li>原文の言語を自動で判別し、入力の手を止めると翻訳します。</li>
+                  <li>入れ替えボタンで、受け取った文章への返信を書けます。</li>
+                  <li>言語の組み合わせを覚え、翻訳先の言語で入力すると逆向きに翻訳します。</li>
+                  <li>訳文をブラウザの音声で読み上げます。</li>
+                  <li><a href="#compatible">OpenAI互換API</a>（手元のモデルを含む）も使えます。</li>
+                  <li>静的サイトなので、キーはブラウザの中だけに保存。パスキーやパスフレーズで暗号化できます。</li>
+                </ul>
+                <a class="button" href="app/">Webアプリを開く</a>
+              </div>
+            </article>
+
+            <article class="platform-card" id="ios">
+              <div class="platform-media phones">
+                <img class="on-light" src="images/ja-ios-translate.png" width="1206" height="2622" loading="lazy" alt="Langria の iPhone アプリで文章を翻訳した画面" /><img class="on-dark" src="images/ja-ios-translate-dark.png" width="1206" height="2622" loading="lazy" alt="Langria の iPhone アプリで文章を翻訳した画面" />
+                <img src="images/ja-ios-photo.png" width="1206" height="2622" loading="lazy" alt="写真から読み取った文字を翻訳した画面" />
+                <img class="watch" src="images/ja-ios-watch.png" width="422" height="514" loading="lazy" alt="Apple Watch で翻訳した画面" />
+              </div>
+              <div class="platform-text">
+                <h2>iPhone / iPad / Apple Watch</h2>
+                <ul class="checks">
+                  <li>カメラやライブラリの写真の文字を端末内で読み取ります。送るのは文字だけで、画像は送りません。</li>
+                  <li>音声入力と、訳文の読み上げ。</li>
+                  <li>ほかのアプリの「共有」→「Langria」で、共有シートの中で翻訳。Safari からは選んだ文章かページの本文を翻訳します。</li>
+                  <li>Siri・ショートカット・アクションボタンから「Langriaで翻訳」。</li>
+                  <li>Apple Watch アプリは Watch から直接AIサービスへ送ります。話す・手書き・キーボードで入力。</li>
+                  <li>キーはキーチェーンに保存し、Face ID でロックできます。</li>
+                </ul>
+                <a class="store-badge" href="https://apps.apple.com/jp/app/id6828902876"><img class="on-light" src="images/app-store-ja-black.svg" width="109" height="40" alt="App Store からダウンロード" /><img class="on-dark" src="images/app-store-ja-white.svg" width="109" height="40" alt="App Store からダウンロード" /></a>
+              </div>
+            </article>
+
+            <article class="platform-card reverse" id="android">
+              <div class="platform-media phones">
+                <img class="on-light" src="images/ja-android-translate.png" width="1080" height="1920" loading="lazy" alt="Langria の Android アプリで文章を翻訳した画面" /><img class="on-dark" src="images/ja-android-translate-dark.png" width="1080" height="1920" loading="lazy" alt="Langria の Android アプリで文章を翻訳した画面" />
+              </div>
+              <div class="platform-text">
+                <h2>Android</h2>
+                <ul class="checks">
+                  <li>カメラや写真ピッカーの写真の文字を端末内（ML Kit）で読み取ります。送るのは文字だけです。</li>
+                  <li>音声入力と、訳文の読み上げ。</li>
+                  <li>ほかのアプリから共有した文章や、文字選択メニューの「Langria」で選んだ文章をすぐ翻訳します。</li>
+                  <li>タブレットや横に広い画面では、原文と訳文を横に並べます。</li>
+                  <li>キーは Android Keystore で暗号化し、指紋・顔・画面ロックでロックできます。</li>
+                </ul>
+                <a class="store-badge" href="https://play.google.com/store/apps/details?id=net.langria.app&amp;hl=ja"><img src="images/google-play-ja.png" width="135" height="40" alt="Google Play で手に入れよう" /></a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="block" id="demo">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>翻訳モード</h2>
+            <p>どのアプリでも5種類から選べます。同じ英文をそれぞれのモードで訳した例です。</p>
+          </div>
+
+          <div class="playground tabs">
+            <div class="playground-grid">
+              <div class="playground-source">
+                <span class="pane-label"><i></i>原文（英語）</span>
+                <p class="source-quote" lang="en">“We’re rolling out a lighter update today that cuts startup time in half—no action needed on your end, just refresh when you’re ready.”</p>
+              </div>
+              <div class="playground-output">
+                <div class="tabs-bar" role="tablist" focusgroup="tablist nomemory" aria-label="翻訳モード">
+                  <button type="button" role="tab" id="tab-faithful" aria-selected="true" focusgroupstart>原文に忠実</button>
+                  <button type="button" role="tab" id="tab-natural" aria-selected="false" tabindex="-1">自然な訳</button>
+                  <button type="button" role="tab" id="tab-business" aria-selected="false" tabindex="-1">ビジネス</button>
+                  <button type="button" role="tab" id="tab-casual" aria-selected="false" tabindex="-1">会話・SNS</button>
+                  <button type="button" role="tab" id="tab-technical" aria-selected="false" tabindex="-1">技術文書</button>
+                </div>
+                <div class="tab-panels">
+                  <div role="tabpanel" aria-labelledby="tab-faithful" tabindex="0">
+                    <div class="panel-inner">
+                      <p class="translated-quote">「起動時間を半分に短縮する、より軽量なアップデートを本日展開します。お客様側での操作は不要で、準備ができたら更新するだけです。」</p>
+                      <div class="panel-meta"><span>原文の言い回しや構成に近い訳。</span></div>
+                    </div>
+                  </div>
+                  <div role="tabpanel" aria-labelledby="tab-natural" hidden="until-found">
+                    <div class="panel-inner">
+                      <p class="translated-quote">「本日の軽量アップデートで起動時間が半分になります。特別な操作はいりません。タイミングの良いときに再読み込みしてください。」</p>
+                      <div class="panel-meta"><span>はじめから日本語で書いたような訳。</span></div>
+                    </div>
+                  </div>
+                  <div role="tabpanel" aria-labelledby="tab-business" hidden="until-found">
+                    <div class="panel-inner">
+                      <p class="translated-quote">「本日、起動時間を半減させる軽量アップデートを配信いたします。お客様にてお手続きいただく必要はございませんので、ご都合のよいタイミングで再読み込みをお願いいたします。」</p>
+                      <div class="panel-meta"><span>メールや案内文向けの丁寧な文体。</span></div>
+                    </div>
+                  </div>
+                  <div role="tabpanel" aria-labelledby="tab-casual" hidden="until-found">
+                    <div class="panel-inner">
+                      <p class="translated-quote">「今日、起動が半分の速さになる軽量アプデを配信するよ！特別な設定はいらないから、好きなタイミングでリロードしてね。」</p>
+                      <div class="panel-meta"><span>チャットや投稿向けのくだけた文体。</span></div>
+                    </div>
+                  </div>
+                  <div role="tabpanel" aria-labelledby="tab-technical" hidden="until-found">
+                    <div class="panel-inner">
+                      <p class="translated-quote">「起動時間を 50% 短縮する軽量アップデートを本日ロールアウトします。ユーザー側の対応は不要です。任意のタイミングでページをリロードしてください。」</p>
+                      <div class="panel-meta"><span>ドキュメント向けの正確な用語。</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="block tonal" id="get-started">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>はじめ方</h2>
           </div>
 
           <div class="byok-grid">
-            <article class="bento-card bento-span-5 reveal">
-              <div>
-                <div class="stat-hero"><strong>¥0</strong><span>/ 月（Langria 利用料）</span></div>
-                <h3>まずは無料枠で2分スタート</h3>
-                <p>拡張機能もアプリも無料。<a href="https://aistudio.google.com/apikey">Google AI Studio</a> で取れる無料の Gemini APIキーがあれば今すぐ始められます。OpenAI や Anthropic のキーもそのまま使えます。</p>
-              </div>
-            </article>
-
-            <article class="bento-card bento-span-7 reveal">
-              <div>
-                <h3>仕組みからプライベート</h3>
-                <p>翻訳する文章は、お使いの端末から選んだAIサービスへ直接送信されます。Langria 独自のサーバーはなく、拡張機能やアプリにアクセス解析もありません。APIキーはパスキーや Face ID・指紋でロックできます。</p>
-              </div>
-              <div class="privacy-flow" aria-hidden="true">
-                <span class="flow-node">お使いの端末</span>
-                <span class="flow-link"><span class="flow-badge">直接通信 · Langria サーバーなし</span><span class="flow-line"></span></span>
-                <span class="flow-node">OpenAI / Claude / Gemini</span>
-              </div>
-            </article>
-
-            <article class="bento-card bento-span-12 reveal" id="get-started">
-              <div>
-                <span class="kicker">はじめかた</span>
-                <h3>インストールから最初の翻訳まで、1分足らず</h3>
-              </div>
+            <article class="bento-card bento-span-12">
               <ol class="steps-inline">
                 <li>
-                  <h3>無料のAPIキーを用意</h3>
-                  <p><a href="https://aistudio.google.com/apikey">Google AI Studio</a> で無料の Gemini キーを取得（OpenAI・Anthropic のキーでもOK）。</p>
+                  <h3>APIキーを取得する</h3>
+                  <p><a href="https://aistudio.google.com/apikey">Google AI Studio</a>（Gemini。無料枠あり）、<a href="https://platform.openai.com/api-keys">OpenAI</a>、<a href="https://console.anthropic.com/settings/keys">Anthropic</a> で取得します。キーを保存するまでは、Langria の画面に取得先が出ます。</p>
                 </li>
                 <li>
-                  <h3>Langria を入れる</h3>
-                  <p>Chrome に追加、スマホにインストール、またはWebアプリを開いて設定にキーを貼り付け。</p>
+                  <h3>アプリを入れる</h3>
+                  <p>Chrome拡張機能か iOS・Android アプリを入れるか、Webアプリを開きます。</p>
                 </li>
                 <li>
-                  <h3>言葉の壁なく読む</h3>
-                  <p>Webページ、選んだ文章、写真、声を、いつもの画面のまま好きな言語へ翻訳。</p>
+                  <h3>設定にキーを貼り付ける</h3>
+                  <p>あとはページ・選んだ文章・写真・声を翻訳できます。</p>
                 </li>
               </ol>
+            </article>
+
+            <article class="bento-card bento-span-7">
+              <div>
+                <h3>文章の送り先</h3>
+                <p>翻訳を頼んだときだけ、ブラウザや端末から選んだAIサービスへ直接送ります。Langria のサーバーはなく、拡張機能やアプリにアクセス解析もありません。<a href="privacy/ja.html">プライバシーポリシー</a>もご覧ください。</p>
+              </div>
+              <div class="privacy-flow" aria-hidden="true">
+                <span class="flow-node">あなたの端末</span>
+                <span class="flow-link"><span class="flow-badge">HTTPS で直接</span><span class="flow-line"></span></span>
+                <span class="flow-node">AIサービス</span>
+              </div>
+            </article>
+
+            <article class="bento-card bento-span-5">
+              <div>
+                <h3>料金</h3>
+                <p>拡張機能とアプリは無料です。利用料がかかる場合は、AIサービスからAPIキーの持ち主に請求されます。iOS・Android アプリにはバナー広告が出ますが、翻訳する文章が広告に使われることはありません。</p>
+              </div>
             </article>
           </div>
         </div>
@@ -268,57 +333,20 @@
 
       <section class="block">
         <div class="wrap">
-          <div class="section-head center">
-            <span class="kicker">動画で見る</span>
-            <h2>ページの言語が切り替わる瞬間</h2>
+          <div class="section-head">
+            <h2>デモ動画</h2>
+            <p>Chrome拡張機能でページ全体を翻訳する様子です。</p>
           </div>
-          <figure class="video reveal">
-            <div class="video-frame"><iframe src="https://www.youtube.com/embed/qp4NPzt_NMg" title="Langria Chrome拡張機能のデモ" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
-            <figcaption>再生できないときは <a href="https://www.youtube.com/watch?v=qp4NPzt_NMg">YouTube で見る</a></figcaption>
+          <figure class="video">
+            <div class="video-frame"><iframe src="https://www.youtube.com/embed/pljnY8G_Ywo" title="Langria Chrome拡張機能のデモ" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <figcaption>再生できない場合は <a href="https://www.youtube.com/watch?v=pljnY8G_Ywo">YouTube でご覧ください</a></figcaption>
           </figure>
         </div>
       </section>
 
-      <section class="block tonal" id="download">
+      <section class="block tonal" id="faq" aria-labelledby="faq-heading">
         <div class="wrap">
-          <div class="section-head center">
-            <span class="kicker">ダウンロード</span>
-            <h2>お使いのデバイスで、無料で今すぐ</h2>
-            <p>どのプラットフォームも無料。必要なものから入れられます。</p>
-          </div>
-          <div class="downloads">
-            <div class="download reveal" id="install">
-              <div class="download-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5h7.8M9 13.8l-3.9-6.7M15 13.8l-3.9 6.7"/></svg></div>
-              <h3>Chrome 拡張機能</h3>
-              <p>表示中のWebページや選んだ文章を、タブを切り替えずその場で翻訳。</p>
-              <a class="store-badge" href="https://chromewebstore.google.com/detail/nkoehfnflmidmigojnlfldmmgjnnkmoa?hl=ja"><img class="on-light" src="images/chrome-web-store.png" width="142" height="40" alt="Available in the Chrome Web Store" /><img class="on-dark" src="images/chrome-web-store-border.png" width="142" height="40" alt="Available in the Chrome Web Store" /></a>
-            </div>
-            <div class="download reveal">
-              <div class="download-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg></div>
-              <h3>iPhone / iPad</h3>
-              <p>文章・声・写真・共有シート対応。iOS 17 以降、Apple Watch 同梱。</p>
-              <a class="store-badge" href="https://apps.apple.com/jp/app/id6828902876"><img class="on-light" src="images/app-store-ja-black.svg" width="109" height="40" alt="App Store からダウンロード" /><img class="on-dark" src="images/app-store-ja-white.svg" width="109" height="40" alt="App Store からダウンロード" /></a>
-            </div>
-            <div class="download reveal" id="android">
-              <div class="download-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="3" width="13" height="18" rx="2.5"/><path d="M9.5 18h5"/></svg></div>
-              <h3>Android</h3>
-              <p>文章・声・写真・他アプリからの共有に対応。Android 11 以降。</p>
-              <a class="store-badge" href="https://play.google.com/store/apps/details?id=net.langria.app&amp;hl=ja"><img src="images/google-play-ja.png" width="135" height="40" alt="Google Play で手に入れよう" /></a>
-            </div>
-            <div class="download reveal">
-              <div class="download-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></div>
-              <h3>Web アプリ</h3>
-              <p>どのブラウザでもすぐ使える静的Webアプリ。インストール不要。</p>
-              <a class="button" href="app/">Webアプリを開く</a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="block" id="faq" aria-labelledby="faq-heading">
-        <div class="wrap">
-          <div class="section-head center">
-            <span class="kicker">FAQ</span>
+          <div class="section-head">
             <h2 id="faq-heading">よくある質問</h2>
           </div>
           <div class="faq">
@@ -331,6 +359,10 @@
               <div><p>Langria がAIサービスを使うための鍵です。<a href="https://aistudio.google.com/apikey">Google AI Studio</a>（Gemini。無料枠あり）、<a href="https://platform.openai.com/api-keys">OpenAI</a>、<a href="https://console.anthropic.com/settings/keys">Anthropic</a> で取得できます。キーを保存するまでは、Langria の画面に取得先が案内されます。</p></div>
             </details>
             <details>
+              <summary>手元のモデルやほかのサービスを使えますか？</summary>
+              <div><p>Webアプリなら使えます。「互換API」を選び、OpenAI の Chat Completions API に対応したサーバー（OpenRouter、Groq、DeepSeek、Ollama、LM Studio など）のベース URL を入力します。サーバー側でページからのリクエストを許可（CORS）しておく必要があります。上の <a href="#compatible">OpenAI互換API</a> と <a href="https://github.com/shigeya-t/Langria/blob/master/README.ja.md#openai互換api">README</a> をご覧ください。拡張機能とスマホアプリで使えるのは ChatGPT・Claude・Gemini だけです。</p></div>
+            </details>
+            <details>
               <summary>翻訳する文章はどう扱われますか？</summary>
               <div><p>翻訳を頼んだときだけ、ブラウザや端末から選んだAIサービスへ直接送られます。Langria 独自のサーバーはなく、拡張機能やアプリにアクセス解析もありません。写真の文字は端末内で読み取り、送るのは文字だけです。APIキーはパスキー（Touch ID など）やパスフレーズで暗号化でき、スマホでは Face ID や指紋でロックできます。詳しくは<a href="privacy/ja.html">プライバシーポリシー</a>をご覧ください。</p></div>
             </details>
@@ -338,7 +370,7 @@
               <summary>どの言語に翻訳できますか？</summary>
               <div><p>英語・日本語・中国語・韓国語・スペイン語・フランス語・ドイツ語など多数の言語を一覧から選べ、一覧にない言語も名前を入力して指定できます。Langria の画面は日本語と英語で表示できます。</p></div>
             </details>
-            <details>
+            <details id="faq-self-host">
               <summary>Webアプリを自分のサーバーに置けますか？</summary>
               <div><p>はい。このサイトのWebアプリはお試し用のデモなので、普段使いにはご自身の環境に置くことをおすすめします。ビルド不要の静的サイトなので、<a href="https://github.com/shigeya-t/Langria">GitHub のリポジトリ</a>のファイルを好きなWebサーバーに置くか、<code>localhost</code> で開くだけで使えます。1 MB ほどのコンテナイメージもあり、<code>docker run --rm -p 8080:8080 ghcr.io/shigeya-t/langria</code> を実行して <code>http://localhost:8080</code> を開くだけでも使えます。手順は <a href="https://github.com/shigeya-t/Langria/blob/master/README.ja.md#サーバーについて">README</a> をご覧ください。</p></div>
             </details>
@@ -346,20 +378,6 @@
               <summary>拡張機能をソースコードから入れられますか？</summary>
               <div><p>はい。<a href="https://github.com/shigeya-t/Langria">GitHub のリポジトリ</a>をダウンロード（または clone）し、<code>chrome://extensions</code> で「デベロッパーモード」をオンにして、「パッケージ化されていない拡張機能を読み込む」で <code>extension</code> フォルダを選びます。自動では更新されないので、新しいコードを取り込んだら Langria の再読み込みボタン（↻）を押してください。詳しくは <a href="https://github.com/shigeya-t/Langria/blob/master/README.ja.md#リポジトリから読み込む開発用">README</a> をご覧ください。</p></div>
             </details>
-          </div>
-        </div>
-      </section>
-
-      <section class="closing">
-        <div class="wrap">
-          <div class="closing-card reveal">
-            <h2>さっそく、言葉の壁なく読んでみませんか</h2>
-            <p>Langria は無料。Gemini の無料キーがあれば、1分もかからず最初のページを翻訳できます。</p>
-            <div class="cta">
-              <a class="button" href="https://chromewebstore.google.com/detail/nkoehfnflmidmigojnlfldmmgjnnkmoa?hl=ja">Chrome に追加（無料）</a>
-              <a class="button secondary" href="#download">iOS・Android アプリ</a>
-              <a class="button secondary" href="app/">Webアプリを試す</a>
-            </div>
           </div>
         </div>
       </section>
