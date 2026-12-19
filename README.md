@@ -116,8 +116,8 @@ Choose "Compatible" (the ⇄ button) to translate with any server that offers th
 - The browser calls the server directly, so the server must allow requests from the page's origin (CORS). For Ollama, set `OLLAMA_ORIGINS` to the origin (for example `OLLAMA_ORIGINS=https://langria.net` or `http://localhost:8000`) before starting it. LM Studio has an "Enable CORS" option in its server settings.
 - When a request fails, the translation pane says whether the server answered but refused the page (CORS; the message shows the origin to allow) or could not be reached. A page opened as a file (`file://`) is refused by most servers, so serve the folder and open it from `http://localhost`.
 - Chrome may ask for permission when a page on the internet (such as `langria.net/app/`) connects to a server on this computer (local network access).
-- Requests ask the model not to think (`"reasoning_effort": "none"`), as translation needs little reasoning and thinking makes models such as Qwen3 on Ollama slow. If the server rejects the setting, the request is sent again without it, and that model is called without it from then on (until the page is reloaded).
-- Thinking that a reasoning model puts in `<think>…</think>` at the start of its reply is removed from the translation.
+- Requests ask the model not to think (`"reasoning_effort": "none"`), as translation needs little reasoning and thinking makes models such as Qwen3 on Ollama slow. If the server rejects the setting, the request is sent again without it, and that model is called without it from then on (until the page is reloaded). Ollama honors it from v0.12.5; with older versions, thinking models such as `qwen3` think before every translation and are slow, so update Ollama or use a model that does not think.
+- Thinking that a reasoning model puts ahead of its answer, ending with `</think>`, is removed from the translation.
 
 ### UI language
 

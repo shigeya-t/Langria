@@ -345,11 +345,15 @@ function apiError(response, data) {
 }
 
 // Chat Completions content is a string, or with some servers an array of parts.
-// Reasoning models served this way (DeepSeek R1 on Ollama and the like) may
-// put their thinking in <think> tags ahead of the answer.
+// Reasoning models served this way (Qwen3 and DeepSeek R1 on Ollama before it
+// honored reasoning_effort "none", and the like) may put their thinking ahead
+// of the answer, ending it with </think>. The opening tag is often missing, as
+// the chat template puts it in the prompt, so all text up to the first closing
+// tag is dropped.
 function chatCompletionText(content) {
   const text = Array.isArray(content) ? content.map((part) => (typeof part === 'string' ? part : part?.text || '')).join('') : content || '';
-  return text.replace(/^\s*<think>[\s\S]*?<\/think>\s*/, '');
+  const end = text.indexOf('</think>');
+  return end < 0 ? text : text.slice(end + '</think>'.length).replace(/^\s+/, '');
 }
 
 // A per-minute limit is waited out in the translation pane, counting down the
