@@ -24,7 +24,7 @@
       </header>
 
       <h1>プライバシーポリシー</h1>
-      <p class="updated">最終更新日: 2026年11月8日</p>
+      <p class="updated">最終更新日: 2026年12月19日</p>
 
       <p>このポリシーは、Chrome拡張機能「Langria – AI Webページ翻訳」、Langria のWebアプリ、Langria のiOSアプリ（Apple Watch アプリを含む）、Langria のAndroidアプリが利用者のデータをどう扱うかを説明するものです。Langria は独自のサーバーを持たず、開発者が利用者のデータを受け取ったり、収集・保存したりすることはありません。</p>
 
@@ -40,7 +40,7 @@
       <h2>扱うデータ</h2>
       <ul>
         <li><strong>Webサイトのコンテンツ</strong>: 翻訳するページの文章、または選択して右クリックメニューから翻訳する文章。翻訳を始めたとき（ツールバーのポップアップ、右クリックメニュー、キーボードショートカット）から読み取ります。ページを翻訳している間は、後から追加された文章も読み取り、画面に入った部分から順に送信します。原文に戻すかページを再読み込みすると止まります。</li>
-        <li><strong>APIキー</strong>: 利用者が入力した OpenAI・Anthropic・Google Gemini のAPIキー。</li>
+        <li><strong>APIキー</strong>: 利用者が入力した OpenAI・Anthropic・Google Gemini のAPIキーと、Webアプリでは利用者が設定した OpenAI互換API のキー。</li>
         <li><strong>設定</strong>: 選択中のサービス、モデル名、翻訳先の言語、翻訳モード、リクエスト数の上限、表示言語。</li>
         <li><strong>写真（iOSアプリ）</strong>: 文字を翻訳するために撮影した写真や、選んだ写真。文字の読み取りは端末の中（Apple の Vision）で行い、画像は送信も保存もしません。翻訳のために送るのは、読み取った文字だけです。</li>
         <li><strong>写真（Androidアプリ）</strong>: 同じく、文字の読み取りは端末の中（Google の ML Kit。モデルは Google Play 開発者サービスが用意）で行い、画像は送信も保存もしません。カメラで撮った写真は、次の写真で置き換わるまでアプリのキャッシュにだけ残ります。Google Play 開発者サービスが ML Kit の利用状況や診断の情報を集めることがありますが、画像や文字は含みません（<a href="https://developers.google.com/ml-kit/terms">ML Kit の規約</a>）。</li>
@@ -56,6 +56,7 @@
         <li>ChatGPT: OpenAI（<code>api.openai.com</code>）— <a href="https://openai.com/policies/privacy-policy/">OpenAI のプライバシーポリシー</a></li>
         <li>Claude: Anthropic（<code>api.anthropic.com</code>）— <a href="https://www.anthropic.com/legal/privacy">Anthropic のプライバシーポリシー</a></li>
         <li>Gemini: Google（<code>generativelanguage.googleapis.com</code>）— <a href="https://policies.google.com/privacy?hl=ja">Google のプライバシーポリシー</a>、<a href="https://ai.google.dev/gemini-api/terms">Gemini API 利用規約</a></li>
+        <li>OpenAI互換API（Webアプリのみ）: 利用者が設定に入力したベース URL のサーバー（利用者が契約しているサービスや、利用者自身のパソコンで動かしているモデルなど）。この送信先は Langria が決めるものではなく、文章の扱いはそのサーバーを運営する者によります。</li>
       </ul>
       <p>送信した文章がそのサービスでどう扱われるか（保存期間や学習への利用など）は、各サービスの規約と利用者のアカウント設定によります。機密性の高い文章を翻訳する前にご確認ください。スマホアプリの広告（後述）を除き、Langria がこれ以外の送信先へデータを送ることはありません。</p>
       <p><a href="https://langria.net/app/">langria.net/app/</a> で公開しているWebアプリは GitHub Pages で配信し、フォントを Google Fonts から読み込みます。一般的なWebサイトと同じく、ページを開いたときに IPアドレスやブラウザの情報が GitHub と Google に送られますが、翻訳する文章やAPIキーは送られません。詳しくは <a href="https://docs.github.com/ja/site-policy/privacy-policies/github-general-privacy-statement">GitHub のプライバシーステートメント</a>と <a href="https://developers.google.com/fonts/faq/privacy?hl=ja">Google Fonts のプライバシーに関する FAQ</a> をご覧ください。</p>
@@ -76,7 +77,7 @@
         <li>APIキーの暗号化を有効にすると、キーは暗号化された形（AES-GCM）でだけ保存されます。ロックを解除したあと、復号したキーはブラウザを閉じるまでメモリ上（<code>chrome.storage.session</code>）に保持されます。</li>
         <li>サービスが1分あたりのリクエスト数の上限を知らせてきた場合（Gemini の無料枠など）、リクエストの間隔を空けるため、その上限の数をブラウザを閉じるまで <code>chrome.storage.session</code> に保持します。</li>
         <li>翻訳結果は保存しません。ページ上に表示し、原文に戻したときやページを離れたときに破棄されます。</li>
-        <li>Webアプリは、同じ種類の設定をブラウザの <code>localStorage</code> に保存します。</li>
+        <li>Webアプリは、同じ種類の設定（設定した場合は OpenAI互換API のベース URL を含む）をブラウザの <code>localStorage</code> に保存します。</li>
         <li>iOSアプリは、APIキーをこの端末のキーチェーン（ほかの端末へ同期しない項目）に、設定を端末内（UserDefaults）に保存します。評価をお願いする時期を決めるために、翻訳した日の数も端末内にだけ記録します（どこにも送りません）。ロックをオンにすると、キーチェーンのキーを読み出すたびに Face ID・Touch ID またはパスコードが必要になり、解除したキーはアプリが背面に回るまでメモリ上にだけ保持します。共有シートの「Langria」（アプリの共有機能拡張）は、同じキーと、アプリがそのためにキーチェーン（同期しない項目）に置く設定の写しを読み、共有された文章を AIサービスへ直接送ります。何も保存しません。Safari でページを共有したときは、選んでいる文章を、選んでいなければページの本文を読み、その先頭から 5,000 文字までを送ります。ほかのアプリから URL を共有したときは、本文を同じように読み取るため、そのページを端末内で読み込みます（ブラウザと同じ通信ですが、Cookie を使わず、何も残しません）。ページのサイトには、閲覧と同じようにアクセスが届きます。</li>
         <li>Androidアプリは、APIキーを Android Keystore の鍵（端末の外に出ない）で暗号化して端末に、設定をアプリ専用の領域に保存します。どちらもバックアップや新しい端末への移行の対象にしません。ロックをオンにすると、キーを復号するたびに指紋・顔認証または画面ロックが必要になり、解除したキーはアプリが背面に回るまでメモリ上にだけ保持します。</li>
         <li>「Apple Watch で使う」をオンにすると、iOSアプリは APIキーと設定を、ペアリングした Apple Watch の Langria へ Apple の WatchConnectivity で送ります（端末どうしで直接やり取りし、Langria のサーバーは通りません）。Apple Watch はキーの複製を自分のキーチェーン（同期しない項目。Apple Watch のパスコードで保護）に保存し、Apple Watch で入力した文章を AIサービスへ直接送ります。オフにすると Apple Watch からキーを削除します。</li>

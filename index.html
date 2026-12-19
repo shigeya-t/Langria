@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com; img-src 'self' data:;" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' data:;" />
     <meta name="theme-color" content="#101416" />
     <title>Langria — AI Translator</title>
     <link rel="icon" type="image/svg+xml" href="extension/icons/icon.svg" />
@@ -30,6 +30,9 @@
           </button>
           <button class="provider" data-provider="gemini" role="tab" aria-selected="false">
             <span class="provider-orb gemini">✧</span>Gemini
+          </button>
+          <button class="provider" data-provider="compatible" role="tab" aria-selected="false" title="OpenAI-compatible API" data-i18n-attr="title:web.compatible">
+            <span class="provider-orb compatible">⇄</span><span data-i18n="web.compatibleShort">Compatible</span>
           </button>
         </div>
 
@@ -90,10 +93,15 @@
     <aside class="settings-panel" id="settingsPanel" aria-hidden="true">
       <div class="settings-head"><div><p class="eyebrow" data-i18n="settings.eyebrow">LOCAL SETTINGS</p><h2 data-i18n="settings.title">Connection settings</h2></div><button class="icon-button close-settings" aria-label="Close settings" data-i18n-attr="aria-label:web.closeSettings">×</button></div>
       <p class="settings-description" data-i18n="web.settingsDescription">Enter the API key for the selected AI service. Keys are stored only in this browser.</p>
+      <div id="compatibleFields" hidden>
+        <label class="field-label" for="baseUrl" data-i18n="web.baseUrl">Base URL</label>
+        <input id="baseUrl" class="model-input" type="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/v1" />
+        <p class="field-hint" data-i18n-html="web.baseUrlHint"></p>
+      </div>
       <label class="field-label" for="apiKey"><span data-i18n="settings.apiKey">API key</span> <span id="keyProvider">ChatGPT</span></label>
       <div class="key-field"><input id="apiKey" type="password" autocomplete="off" placeholder="Paste your API key"/><button id="toggleKey" aria-label="Show API key" data-i18n-attr="aria-label:web.showKey">Show</button></div>
       <label class="field-label" for="modelInput" data-i18n="settings.model">Model</label>
-      <input id="modelInput" class="model-input" type="text" />
+      <input id="modelInput" class="model-input" type="text" spellcheck="false" />
       <button id="saveSettings" class="save-button" data-i18n="settings.save">Save</button>
       <section class="vault" aria-labelledby="vaultTitle">
         <h3 class="vault-title" id="vaultTitle" data-i18n="vault.title">API key encryption</h3>
