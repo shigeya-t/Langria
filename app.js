@@ -402,8 +402,10 @@ async function callProvider(key, model, language, text, fast, again, prompt) {
   }
   if (provider === 'compatible') {
     // No max_tokens or temperature: servers and models differ in what they accept.
+    // reasoning_effort "none" turns thinking off (Ollama, Groq and others); a
+    // server that rejects it is remembered and called without (see requestTranslation).
     const headers = { 'Content-Type': 'application/json', ...(key && { Authorization: `Bearer ${key}` }) };
-    const response = await fetch(`${compatibleUrl()}/chat/completions`, { method: 'POST', headers, body: JSON.stringify({ model, stream: false, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
+    const response = await fetch(`${compatibleUrl()}/chat/completions`, { method: 'POST', headers, body: JSON.stringify({ model, stream: false, ...(fast && { reasoning_effort: 'none' }), messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
     const raw = await response.text();
     let data = {};
     try { data = JSON.parse(raw); } catch {} // An error page may be plain text or HTML.
@@ -503,7 +505,8 @@ async function requestTranslation(text) {
   output('');
   try {
     const id = `${provider}:${model}`;
-    const fast = !rejectsFastSettings.has(id) && Boolean(provider === 'openai' ? reasoningEffort(model) : provider === 'gemini' && thinkingConfig(model));
+    // An OpenAI-compatible server may serve any model, so it is always asked to skip thinking.
+    const fast = !rejectsFastSettings.has(id) && Boolean(provider === 'openai' ? reasoningEffort(model) : provider === 'gemini' ? thinkingConfig(model) : provider === 'compatible');
     if (target === customTarget) {
       language = await resolveLanguageName(key, model, language, fast);
       if (request !== latestRequest) return;
@@ -512,7 +515,7 @@ async function requestTranslation(text) {
     try {
       result = await retryRateLimit(request, () => callProvider(key, model, language, text, fast));
     } catch (error) {
-      if (!fast || !(error instanceof ApiError) || error.status !== 400 || !/reason|think|effort/i.test(error.detail)) throw error;
+      if (!fast || !(error instanceof ApiError) || ![400, 422].includes(error.status) || !/reason|think|effort/i.test(error.detail)) throw error;
       rejectsFastSettings.add(id);
       result = await retryRateLimit(request, () => callProvider(key, model, language, text, false));
     }
