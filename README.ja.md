@@ -114,6 +114,7 @@ docker run --rm -p 8080:8080 ghcr.io/shigeya-t/langria
 
 - ベース URL は https にしてください。この端末（`http://localhost` / `http://127.0.0.1`）だけは http でも使えます。ページの Content-Security-Policy でこれ以外は許可していません。
 - ブラウザから直接サーバーへリクエストするため、サーバー側でページのオリジンからのリクエストを許可（CORS）しておく必要があります。Ollama なら、起動する前に `OLLAMA_ORIGINS` にオリジンを設定します（例: `OLLAMA_ORIGINS=https://langria.net`、`http://localhost:8000`）。LM Studio はサーバー設定の「Enable CORS」をオンにします。
+- つながらなかったときは、サーバーから応答はあったが CORS で拒否されたのか（許可すべきオリジンも出します）、サーバーにつながらなかったのかを翻訳欄に出します。ファイル（`file://`）として開いたページはたいていのサーバーに拒否されるので、フォルダを配信して `http://localhost` から開いてください。
 - インターネット上のページ（`langria.net/app/` など）からこの端末のサーバーへつなぐとき、Chrome が許可を求めることがあります（ローカル ネットワーク アクセス）。
 - 推論モデルが応答の先頭に `<think>…</think>` で考えた内容を付けた場合は、訳文から取り除きます。
 

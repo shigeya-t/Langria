@@ -114,6 +114,7 @@ Choose "Compatible" (the ⇄ button) to translate with any server that offers th
 
 - The base URL must be https, except for this computer (`http://localhost` or `http://127.0.0.1`). The page's Content-Security-Policy allows only these.
 - The browser calls the server directly, so the server must allow requests from the page's origin (CORS). For Ollama, set `OLLAMA_ORIGINS` to the origin (for example `OLLAMA_ORIGINS=https://langria.net` or `http://localhost:8000`) before starting it. LM Studio has an "Enable CORS" option in its server settings.
+- When a request fails, the translation pane says whether the server answered but refused the page (CORS; the message shows the origin to allow) or could not be reached. A page opened as a file (`file://`) is refused by most servers, so serve the folder and open it from `http://localhost`.
 - Chrome may ask for permission when a page on the internet (such as `langria.net/app/`) connects to a server on this computer (local network access).
 - Thinking that a reasoning model puts in `<think>…</think>` at the start of its reply is removed from the translation.
 

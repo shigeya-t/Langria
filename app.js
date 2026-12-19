@@ -253,12 +253,25 @@ function friendlyApiError(status, message, daily, freeTier) {
   return `${summary}\n\n${t('error.detail', { detail: message || t('error.noDetail') })}`;
 }
 
+function isNetworkError(error) { return error instanceof TypeError && /fetch/i.test(error.message); }
+
 function friendlyNetworkError(error) {
-  if (error instanceof TypeError && /fetch/i.test(error.message)) {
-    if (provider === 'compatible') return t('web.compatibleNetwork', { url: compatibleUrl() });
-    return t('error.networkWeb', { name: providerConfig().name });
-  }
+  if (isNetworkError(error)) return t('error.networkWeb', { name: providerConfig().name });
   return error.message || t('error.unexpected');
+}
+
+// The browser does not tell the page why a request failed. A no-cors request
+// resolves whenever the server answers at all, so it tells a server that
+// refused this page (CORS) from one that cannot be reached.
+async function compatibleNetworkError(url) {
+  if (location.protocol === 'file:') return t('web.compatibleFileOrigin', { url });
+  try {
+    await fetch(`${url}/models`, { mode: 'no-cors', cache: 'no-store' });
+  } catch {
+    const local = /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url) && !['localhost', '127.0.0.1'].includes(location.hostname);
+    return t(local ? 'web.compatibleUnreachableLocal' : 'web.compatibleUnreachable', { url });
+  }
+  return t('web.compatibleCors', { url, origin: location.origin });
 }
 
 function getOpenAIText(data) {
@@ -510,7 +523,9 @@ async function requestTranslation(text) {
     setStatus('status.done');
   } catch (error) {
     if (request !== latestRequest) return;
-    output(friendlyNetworkError(error));
+    const message = provider === 'compatible' && isNetworkError(error) ? await compatibleNetworkError(compatibleUrl()) : friendlyNetworkError(error);
+    if (request !== latestRequest) return;
+    output(message);
     setStatus('status.error');
   }
 }
