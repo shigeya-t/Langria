@@ -1,7 +1,10 @@
 const configs = {
   openai: { name: 'ChatGPT', model: 'gpt-6-luna', key: 'langria-openai-key', modelKey: 'langria-openai-model' },
   anthropic: { name: 'Claude', model: 'claude-haiku-5-5', key: 'langria-anthropic-key', modelKey: 'langria-anthropic-model' },
-  gemini: { name: 'Gemini', model: 'gemini-3.5-flash-lite', key: 'langria-gemini-key', modelKey: 'langria-gemini-model' }
+  gemini: { name: 'Gemini', model: 'gemini-3.5-flash-lite', key: 'langria-gemini-key', modelKey: 'langria-gemini-model' },
+  // Any server that speaks the Chat Completions API (OpenRouter, Ollama, LM
+  // Studio…). It has no default model, and the key is optional (see compatibleUrl).
+  compatible: { get name() { return LangriaI18n.t('web.compatibleName'); }, model: '', key: 'langria-compatible-key', modelKey: 'langria-compatible-model' }
 };
 
 const translationModes = {
@@ -122,6 +125,21 @@ function currentModel() {
   return localStorage.getItem(config.modelKey) || config.model;
 }
 
+// The base URL of the OpenAI-compatible API, without a trailing slash or
+// /chat/completions, or '' when unset or not allowed: https, or http only on
+// this computer, matching the page's Content-Security-Policy (connect-src).
+const compatibleUrlKey = 'langria-compatible-url';
+function normalizeBaseUrl(value) {
+  let url;
+  try { url = new URL(value.trim()); } catch { return ''; }
+  const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) return '';
+  if (url.username || url.password) return '';
+  url.search = ''; url.hash = '';
+  return url.href.replace(/\/+$/, '').replace(/\/chat\/completions$/, '');
+}
+function compatibleUrl() { return normalizeBaseUrl(localStorage.getItem(compatibleUrlKey) || ''); }
+
 function setProvider(next) {
   provider = next;
   localStorage.setItem('langria-provider', provider);
@@ -235,11 +253,25 @@ function friendlyApiError(status, message, daily, freeTier) {
   return `${summary}\n\n${t('error.detail', { detail: message || t('error.noDetail') })}`;
 }
 
+function isNetworkError(error) { return error instanceof TypeError && /fetch/i.test(error.message); }
+
 function friendlyNetworkError(error) {
-  if (error instanceof TypeError && /fetch/i.test(error.message)) {
-    return t('error.networkWeb', { name: providerConfig().name });
-  }
+  if (isNetworkError(error)) return t('error.networkWeb', { name: providerConfig().name });
   return error.message || t('error.unexpected');
+}
+
+// The browser does not tell the page why a request failed. A no-cors request
+// resolves whenever the server answers at all, so it tells a server that
+// refused this page (CORS) from one that cannot be reached.
+async function compatibleNetworkError(url) {
+  if (location.protocol === 'file:') return t('web.compatibleFileOrigin', { url });
+  try {
+    await fetch(`${url}/models`, { mode: 'no-cors', cache: 'no-store' });
+  } catch {
+    const local = /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url) && !['localhost', '127.0.0.1'].includes(location.hostname);
+    return t(local ? 'web.compatibleUnreachableLocal' : 'web.compatibleUnreachable', { url });
+  }
+  return t('web.compatibleCors', { url, origin: location.origin });
 }
 
 function getOpenAIText(data) {
@@ -299,11 +331,29 @@ class ApiError extends Error {
   }
 }
 
+// Some OpenAI-compatible servers send the error as a plain string.
+function errorMessage(data) {
+  return typeof data.error === 'string' ? data.error : data.error?.message || (typeof data.message === 'string' ? data.message : '');
+}
+
 function apiError(response, data) {
-  if (response.status !== 429) return new ApiError(response.status, data.error?.message);
+  const message = errorMessage(data);
+  if (response.status !== 429) return new ApiError(response.status, message);
   const retryAfter = retryAfterMs(response, data);
-  if (freeTierUnavailable(data)) return new ApiError(429, data.error?.message, { freeTier: true });
-  return new ApiError(429, data.error?.message, { daily: dailyQuota(data), retryAfter, perMinute: perMinuteQuota(data, retryAfter) });
+  if (freeTierUnavailable(data)) return new ApiError(429, message, { freeTier: true });
+  return new ApiError(429, message, { daily: dailyQuota(data), retryAfter, perMinute: perMinuteQuota(data, retryAfter) });
+}
+
+// Chat Completions content is a string, or with some servers an array of parts.
+// Reasoning models served this way (Qwen3 and DeepSeek R1 on Ollama before it
+// honored reasoning_effort "none", and the like) may put their thinking ahead
+// of the answer, ending it with </think>. The opening tag is often missing, as
+// the chat template puts it in the prompt, so all text up to the first closing
+// tag is dropped.
+function chatCompletionText(content) {
+  const text = Array.isArray(content) ? content.map((part) => (typeof part === 'string' ? part : part?.text || '')).join('') : content || '';
+  const end = text.indexOf('</think>');
+  return end < 0 ? text : text.slice(end + '</think>'.length).replace(/^\s+/, '');
 }
 
 // A per-minute limit is waited out in the translation pane, counting down the
@@ -353,6 +403,24 @@ async function callProvider(key, model, language, text, fast, again, prompt) {
     if (!response.ok) throw apiError(response, data);
     if (data.incomplete_details?.reason === 'max_output_tokens') throw new Error(t('error.truncated'));
     return getOpenAIText(data);
+  }
+  if (provider === 'compatible') {
+    // No max_tokens or temperature: servers and models differ in what they accept.
+    // reasoning_effort "none" turns thinking off (Ollama, Groq and others); a
+    // server that rejects it is remembered and called without (see requestTranslation).
+    const headers = { 'Content-Type': 'application/json', ...(key && { Authorization: `Bearer ${key}` }) };
+    const response = await fetch(`${compatibleUrl()}/chat/completions`, { method: 'POST', headers, body: JSON.stringify({ model, stream: false, ...(fast && { reasoning_effort: 'none' }), messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
+    const raw = await response.text();
+    let data = {};
+    try { data = JSON.parse(raw); } catch {} // An error page may be plain text or HTML.
+    if (!response.ok) {
+      // Servers differ in how they report errors, so the status and whatever came back are shown.
+      const detail = errorMessage(data) || raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+      throw apiError(response, { ...data, error: { message: `HTTP ${response.status}${detail ? ` — ${detail}` : ''}` } });
+    }
+    const choice = data.choices?.[0];
+    if (choice?.finish_reason === 'length') throw new Error(t('error.truncated'));
+    return chatCompletionText(choice?.message?.content);
   }
   if (provider === 'anthropic') {
     const response = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }) });
@@ -412,8 +480,13 @@ async function requestTranslation(text) {
     }
     return;
   }
+  if (provider === 'compatible' && (!compatibleUrl() || !currentModel())) {
+    output(t('web.compatibleSetup'));
+    setStatus('status.noSettings');
+    return;
+  }
   const key = apiKey(provider);
-  if (!key) {
+  if (!key && provider !== 'compatible') {
     if (needsSetup()) showSetupGuide();
     else output(t('web.noKey'));
     setStatus('status.noKey');
@@ -436,7 +509,8 @@ async function requestTranslation(text) {
   output('');
   try {
     const id = `${provider}:${model}`;
-    const fast = !rejectsFastSettings.has(id) && Boolean(provider === 'openai' ? reasoningEffort(model) : provider === 'gemini' && thinkingConfig(model));
+    // An OpenAI-compatible server may serve any model, so it is always asked to skip thinking.
+    const fast = !rejectsFastSettings.has(id) && Boolean(provider === 'openai' ? reasoningEffort(model) : provider === 'gemini' ? thinkingConfig(model) : provider === 'compatible');
     if (target === customTarget) {
       language = await resolveLanguageName(key, model, language, fast);
       if (request !== latestRequest) return;
@@ -445,7 +519,7 @@ async function requestTranslation(text) {
     try {
       result = await retryRateLimit(request, () => callProvider(key, model, language, text, fast));
     } catch (error) {
-      if (!fast || !(error instanceof ApiError) || error.status !== 400 || !/reason|think|effort/i.test(error.detail)) throw error;
+      if (!fast || !(error instanceof ApiError) || ![400, 422].includes(error.status) || !/reason|think|effort/i.test(error.detail)) throw error;
       rejectsFastSettings.add(id);
       result = await retryRateLimit(request, () => callProvider(key, model, language, text, false));
     }
@@ -462,7 +536,9 @@ async function requestTranslation(text) {
     setStatus('status.done');
   } catch (error) {
     if (request !== latestRequest) return;
-    output(friendlyNetworkError(error));
+    const message = provider === 'compatible' && isNetworkError(error) ? await compatibleNetworkError(compatibleUrl()) : friendlyNetworkError(error);
+    if (request !== latestRequest) return;
+    output(message);
     setStatus('status.error');
   }
 }
@@ -475,7 +551,7 @@ let unlocked = null; // { keys, key } while unlocked.
 
 function vaultLocked() { return Boolean(vault && !unlocked); }
 // No key for any service. Locked keys are unknown, so they do not count as missing.
-function needsSetup() { return !vaultLocked() && Object.values(vault ? unlocked.keys : plainKeys()).every((value) => !value); }
+function needsSetup() { return !vaultLocked() && !compatibleUrl() && Object.values(vault ? unlocked.keys : plainKeys()).every((value) => !value); }
 function apiKey(id) { return vault ? unlocked?.keys[id] || '' : localStorage.getItem(configs[id].key) || ''; }
 function plainKeys() { return Object.fromEntries(Object.entries(configs).map(([id, config]) => [id, localStorage.getItem(config.key) || ''])); }
 function storeVault(next) { vault = next; localStorage.setItem(vaultStorageKey, JSON.stringify(vault)); }
@@ -576,9 +652,13 @@ function fillSettings() {
   $('#apiKey').value = locked ? '' : apiKey(provider);
   $('#apiKey').disabled = locked;
   $('#toggleKey').disabled = locked;
-  $('#apiKey').placeholder = t(locked ? 'settings.lockedPlaceholder' : 'settings.keyPlaceholder');
+  const compatible = provider === 'compatible';
+  $('#apiKey').placeholder = t(locked ? 'settings.lockedPlaceholder' : compatible ? 'web.compatibleKeyPlaceholder' : 'settings.keyPlaceholder');
   $('#toggleKey').textContent = t($('#apiKey').type === 'password' ? 'settings.show' : 'settings.hide');
   $('#modelInput').value = currentModel();
+  $('#modelInput').placeholder = compatible ? t('web.compatibleModelPlaceholder') : '';
+  $('#compatibleFields').hidden = !compatible;
+  $('#baseUrl').value = localStorage.getItem(compatibleUrlKey) || '';
 }
 function toast(message) { $('#toast').textContent = message; $('#toast').classList.add('show'); setTimeout(() => $('#toast').classList.remove('show'), 1800); }
 
@@ -689,6 +769,11 @@ $('.settings-trigger').addEventListener('click', openSettings); $('.close-settin
 $('#toggleKey').addEventListener('click', () => { const isPassword = $('#apiKey').type === 'password'; $('#apiKey').type = isPassword ? 'text' : 'password'; $('#toggleKey').textContent = t(isPassword ? 'settings.hide' : 'settings.show'); });
 $('#saveSettings').addEventListener('click', async () => {
   const config = providerConfig();
+  if (provider === 'compatible') {
+    const typed = $('#baseUrl').value.trim(), url = normalizeBaseUrl(typed);
+    if (typed && !url) { toast(t('web.baseUrlInvalid')); $('#baseUrl').focus(); return; }
+    if (url) localStorage.setItem(compatibleUrlKey, url); else localStorage.removeItem(compatibleUrlKey);
+  }
   if (!vaultLocked()) await saveApiKey(provider, $('#apiKey').value.trim());
   localStorage.setItem(config.modelKey, $('#modelInput').value.trim() || config.model);
   $('#modelLabel').textContent = currentModel(); closeSettings(); toast(t('web.savedProvider', { name: config.name })); scheduleTranslation();

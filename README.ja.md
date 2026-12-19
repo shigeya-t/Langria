@@ -18,7 +18,7 @@ ChatGPT、Claude、Gemini を切り替えて使える、シンプルなブラウ
 ## 特長
 
 - 原文の言語は自動判別。翻訳先はドロップダウンで選択（初期値は、表示言語が日本語なら日本語、それ以外は英語）し、一覧にない言語は「その他」で自由に入力
-- ChatGPT / Claude / Gemini の切り替え
+- ChatGPT / Claude / Gemini の切り替え。OpenAI互換API（OpenRouter、Ollama、LM Studio など）も使える（[OpenAI互換API](#openai互換api)）
 - ライトモードとダークモードを切り替え可能
 - 画面の表示言語は日本語と英語。ブラウザ（Chrome）の言語が日本語なら日本語、それ以外は英語で表示し、画面の小さな「EN / JA」スイッチで切り替え可能（選んだ言語は保存されます）
 - 翻訳モードを選択可能（原文に忠実 / ネイティブらしい自然な訳 / ビジネス文書向け / 会話・SNS向け / 技術文書向け）
@@ -90,7 +90,7 @@ docker run --rm -p 8080:8080 ghcr.io/shigeya-t/langria
 
 ## 使い方
 
-1. 使いたいサービス（ChatGPT / Claude / Gemini）を選択します。
+1. 使いたいサービス（ChatGPT / Claude / Gemini / 互換API）を選択します。
 2. 右上の設定（歯車）を開き、選択中のサービスのAPIキーを入力します。どのサービスのAPIキーもまだ保存されていない間は、翻訳欄に案内（無料の Gemini APIキーを取得できる Google AI Studio へのリンクと、Gemini を選んで設定を開くボタン）が出ます。暗号化したキーがロック中のときは出ません。
 3. 必要に応じてモデル名を変更し、「保存する」を押します。
 4. 「原文」欄の左上で翻訳モードを選択します（省略時は「原文に忠実」）。
@@ -102,6 +102,22 @@ docker run --rm -p 8080:8080 ghcr.io/shigeya-t/langria
 | ChatGPT | `gpt-6-luna` |
 | Claude | `claude-haiku-5-5` |
 | Gemini | `gemini-3.5-flash-lite` |
+| OpenAI互換API | なし（モデル名を入力する） |
+
+### OpenAI互換API
+
+「互換API」（⇄ のボタン）を選ぶと、OpenAI の Chat Completions API に対応したサーバー（OpenRouter、Groq、DeepSeek や、手元のパソコンの Ollama・LM Studio など）で翻訳できます。Webアプリだけの機能です（拡張機能・スマホアプリにはありません）。
+
+1. 設定で **ベース URL** を入力します。ふつうは `/v1` で終わるアドレスです（例: `https://openrouter.ai/api/v1`、Ollama なら `http://localhost:11434/v1`）。リクエストは `<ベース URL>/chat/completions` に送ります。`/chat/completions` まで書いた URL でもかまいません。
+2. サーバーがキーを求めるなら **APIキー**（`Authorization: Bearer …` で送ります。手元のサーバーなら空欄のままで可）と、**モデル名**（初期値はありません）を入力します。
+3. 「保存する」を押します。
+
+- ベース URL は https にしてください。この端末（`http://localhost` / `http://127.0.0.1`）だけは http でも使えます。ページの Content-Security-Policy でこれ以外は許可していません。
+- ブラウザから直接サーバーへリクエストするため、サーバー側でページのオリジンからのリクエストを許可（CORS）しておく必要があります。Ollama なら、起動する前に `OLLAMA_ORIGINS` にオリジンを設定します（例: `OLLAMA_ORIGINS=https://langria.net`、`http://localhost:8000`）。LM Studio はサーバー設定の「Enable CORS」をオンにします。
+- つながらなかったときは、サーバーから応答はあったが CORS で拒否されたのか（許可すべきオリジンも出します）、サーバーにつながらなかったのかを翻訳欄に出します。ファイル（`file://`）として開いたページはたいていのサーバーに拒否されるので、フォルダを配信して `http://localhost` から開いてください。
+- インターネット上のページ（`langria.net/app/` など）からこの端末のサーバーへつなぐとき、Chrome が許可を求めることがあります（ローカル ネットワーク アクセス）。
+- 翻訳にはほとんど推論が要らず、考えさせると（Ollama の Qwen3 など）遅くなるので、考えないよう指定して送ります（`"reasoning_effort": "none"`）。サーバーがこの指定を受け付けなければ、指定なしで送り直し、そのモデルでは以後（ページを読み込み直すまで）指定せずに送ります。Ollama は v0.12.5 からこの指定に従います。それより前の版では、`qwen3` など考えるモデルが毎回考えてから訳すので遅くなります。Ollama を更新するか、考えないモデルを使ってください。常に考えるモデル（Qwen3 の Thinking 版など）はこの指定では止まらず、短い文でも1分以上かかるので、考えないモデル（Instruct 版や Gemma 3 など）を使ってください。
+- 推論モデルが答えの前に考えた内容（`</think>` で終わる部分）を付けた場合は、訳文から取り除きます。
 
 ### 表示言語
 

@@ -18,7 +18,7 @@ Project page: <https://langria.net/>
 ## Features
 
 - Detects the source language automatically. Pick the target language from a dropdown (Japanese by default when the UI is in Japanese, English otherwise), or type any other language under "Other"
-- Switch between ChatGPT / Claude / Gemini
+- Switch between ChatGPT / Claude / Gemini, or use any OpenAI-compatible API (OpenRouter, Ollama, LM Studio and the like) — see [OpenAI-compatible API](#openai-compatible-api)
 - Light and dark mode
 - Translation modes (Faithful / Natural / Business / Casual & social / Technical)
 - A swap button (swaps the two panes and the target language; the source language is guessed from the script, so Latin-script text counts as English; kanji-only text could be Japanese or Chinese, so the swap then only moves the translation into the input and translates it again)
@@ -90,7 +90,7 @@ Then open `http://localhost:8080`. The server listens on port 8080 inside the co
 
 ## Usage
 
-1. Choose a service (ChatGPT / Claude / Gemini).
+1. Choose a service (ChatGPT / Claude / Gemini / Compatible).
 2. Open Settings (the gear at the top right) and enter the API key for the selected service. Until an API key is saved for any service, the translation pane shows a short guide: where to get a free Gemini API key (a link to Google AI Studio) and a button that opens Settings on Gemini. Encrypted keys that are still locked do not bring the guide back.
 3. Change the model name if needed and press "Save".
 4. Choose a translation mode at the top left of the "Original" pane ("Faithful" by default).
@@ -102,6 +102,22 @@ Then open `http://localhost:8080`. The server listens on port 8080 inside the co
 | ChatGPT | `gpt-6-luna` |
 | Claude | `claude-haiku-5-5` |
 | Gemini | `gemini-3.5-flash-lite` |
+| OpenAI-compatible API | None (enter the model name) |
+
+### OpenAI-compatible API
+
+Choose "Compatible" (the ⇄ button) to translate with any server that offers the OpenAI Chat Completions API, such as OpenRouter, Groq, DeepSeek, or a model running on your computer with Ollama or LM Studio. This is in the web app only (not the extension or the mobile apps).
+
+1. In Settings, enter the **base URL**, usually the address that ends in `/v1` (for example `https://openrouter.ai/api/v1`, or `http://localhost:11434/v1` for Ollama). Requests are sent to `<base URL>/chat/completions`; a URL that already ends in `/chat/completions` works too.
+2. Enter the **API key** if the server needs one (it is sent as `Authorization: Bearer …`; leave it blank for a local server), and the **model name** (there is no default).
+3. Press "Save".
+
+- The base URL must be https, except for this computer (`http://localhost` or `http://127.0.0.1`). The page's Content-Security-Policy allows only these.
+- The browser calls the server directly, so the server must allow requests from the page's origin (CORS). For Ollama, set `OLLAMA_ORIGINS` to the origin (for example `OLLAMA_ORIGINS=https://langria.net` or `http://localhost:8000`) before starting it. LM Studio has an "Enable CORS" option in its server settings.
+- When a request fails, the translation pane says whether the server answered but refused the page (CORS; the message shows the origin to allow) or could not be reached. A page opened as a file (`file://`) is refused by most servers, so serve the folder and open it from `http://localhost`.
+- Chrome may ask for permission when a page on the internet (such as `langria.net/app/`) connects to a server on this computer (local network access).
+- Requests ask the model not to think (`"reasoning_effort": "none"`), as translation needs little reasoning and thinking makes models such as Qwen3 on Ollama slow. If the server rejects the setting, the request is sent again without it, and that model is called without it from then on (until the page is reloaded). Ollama honors it from v0.12.5; with older versions, thinking models such as `qwen3` think before every translation and are slow, so update Ollama or use a model that does not think. Models that always think (such as Qwen3 Thinking) cannot be stopped this way and take a minute or more for a short passage, so use a model that does not think (an Instruct model, Gemma 3 and the like).
+- Thinking that a reasoning model puts ahead of its answer, ending with `</think>`, is removed from the translation.
 
 ### UI language
 
