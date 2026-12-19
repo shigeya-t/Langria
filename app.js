@@ -350,14 +350,6 @@ function apiError(response, data) {
 // of the answer, ending it with </think>. The opening tag is often missing, as
 // the chat template puts it in the prompt, so all text up to the first closing
 // tag is dropped.
-// Ollama passes reasoning_effort "none" on as think: false, but the original
-// Qwen3 models (qwen3:30b-a3b and the like) think anyway, for thousands of
-// tokens. They take the /no_think switch in the message instead. Coder,
-// Instruct and Thinking models of Qwen3 do not switch, so they are left alone.
-function takesNoThinkSwitch(model) {
-  return /qwen3(?![.\d])/i.test(model) && !/coder|instruct|thinking/i.test(model);
-}
-
 function chatCompletionText(content) {
   const text = Array.isArray(content) ? content.map((part) => (typeof part === 'string' ? part : part?.text || '')).join('') : content || '';
   const end = text.indexOf('</think>');
@@ -417,7 +409,7 @@ async function callProvider(key, model, language, text, fast, again, prompt) {
     // reasoning_effort "none" turns thinking off (Ollama, Groq and others); a
     // server that rejects it is remembered and called without (see requestTranslation).
     const headers = { 'Content-Type': 'application/json', ...(key && { Authorization: `Bearer ${key}` }) };
-    const response = await fetch(`${compatibleUrl()}/chat/completions`, { method: 'POST', headers, body: JSON.stringify({ model, stream: false, ...(fast && { reasoning_effort: 'none' }), messages: [{ role: 'system', content: system }, { role: 'user', content: fast && takesNoThinkSwitch(model) ? `${user}\n/no_think` : user }] }) });
+    const response = await fetch(`${compatibleUrl()}/chat/completions`, { method: 'POST', headers, body: JSON.stringify({ model, stream: false, ...(fast && { reasoning_effort: 'none' }), messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
     const raw = await response.text();
     let data = {};
     try { data = JSON.parse(raw); } catch {} // An error page may be plain text or HTML.
