@@ -207,6 +207,7 @@ async function main() {
     await page.waitForTimeout(800);
     await page.screenshot({ path: shot('after') });
     await page.setViewportSize({ width: 460, height: 560 });
+    await page.waitForTimeout(300); // Right after a resize, the shot can mix both sizes.
     await page.screenshot({ path: shot('after-narrow') });
 
     await popupShot(page, pageUrl, shot('popup'));
@@ -234,6 +235,7 @@ async function main() {
     await composer.setViewportSize({ width, height });
     await composer.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body style="width:${width}px;height:${height}px">${body}</body></html>`);
     await composer.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((img) => img.decode())]));
+    await composer.waitForTimeout(300); // As above, after the resize.
     await composer.screenshot({ path: join(dir, file), omitBackground: transparent });
   };
   await mkdir(siteOut, { recursive: true });
