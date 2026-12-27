@@ -106,17 +106,18 @@ Then open `http://localhost:8080`. The server listens on port 8080 inside the co
 
 ### OpenAI-compatible API
 
-Choose "Compatible" (the ⇄ button) to translate with any server that offers the OpenAI Chat Completions API, such as OpenRouter, Groq, DeepSeek, or a model running on your computer with Ollama or LM Studio. This is in the web app only (not the extension or the mobile apps).
+Choose "Compatible" (the ⇄ button) to translate with any server that offers the OpenAI Chat Completions API, such as OpenRouter, Groq, DeepSeek, or a model running on your computer with Ollama or LM Studio. This is in the web app and the Chrome extension (not the mobile apps).
 
 1. In Settings, enter the **base URL**, usually the address that ends in `/v1` (for example `https://openrouter.ai/api/v1`, or `http://localhost:11434/v1` for Ollama). Requests are sent to `<base URL>/chat/completions`; a URL that already ends in `/chat/completions` works too.
 2. Enter the **API key** if the server needs one (it is sent as `Authorization: Bearer …`; leave it blank for a local server), and the **model name** (there is no default).
-3. Press "Save".
+3. Press "Save". In the extension, Chrome then asks whether Langria may access that server; allow it.
 
-- The base URL must be https, except for this computer (`http://localhost` or `http://127.0.0.1`). The page's Content-Security-Policy allows only these.
-- The browser calls the server directly, so the server must allow requests from the page's origin (CORS). For Ollama, set `OLLAMA_ORIGINS` to the origin (for example `OLLAMA_ORIGINS=https://langria.net` or `http://localhost:8000`) before starting it. LM Studio has an "Enable CORS" option in its server settings.
-- When a request fails, the translation pane says whether the server answered but refused the page (CORS; the message shows the origin to allow) or could not be reached. A page opened as a file (`file://`) is refused by most servers, so serve the folder and open it from `http://localhost`.
+- The base URL must be https, except for this computer (`http://localhost` or `http://127.0.0.1`).
+- **Web app**: the browser calls the server directly, so the server must allow requests from the page's origin (CORS). For Ollama, set `OLLAMA_ORIGINS` to the origin (for example `OLLAMA_ORIGINS=https://langria.net` or `http://localhost:8000`) before starting it. LM Studio has an "Enable CORS" option in its server settings.
+- **Extension**: once you allow access to the server, it needs no CORS settings. Ollama, however, refuses requests from origins it does not know (HTTP 403), so add the extension's origin to `OLLAMA_ORIGINS` (`chrome-extension://nkoehfnflmidmigojnlfldmmgjnnkmoa` for the store version; a copy loaded from the repository has another ID, and the error message shows the right value). It waits up to 4 minutes for a reply.
+- When a request fails in the web app, the translation pane says whether the server answered but refused the page (CORS; the message shows the origin to allow) or could not be reached. A page opened as a file (`file://`) is refused by most servers, so serve the folder and open it from `http://localhost`.
 - Chrome may ask for permission when a page on the internet (such as `langria.net/app/`) connects to a server on this computer (local network access).
-- Requests ask the model not to think (`"reasoning_effort": "none"`), as translation needs little reasoning and thinking makes models such as Qwen3 on Ollama slow. If the server rejects the setting, the request is sent again without it, and that model is called without it from then on (until the page is reloaded). Ollama honors it from v0.12.5; with older versions, thinking models such as `qwen3` think before every translation and are slow, so update Ollama or use a model that does not think. Models that always think (such as Qwen3 Thinking) cannot be stopped this way and take a minute or more for a short passage, so use a model that does not think (an Instruct model, Gemma 3 and the like).
+- Requests ask the model not to think (`"reasoning_effort": "none"`), as translation needs little reasoning and thinking makes models such as Qwen3 on Ollama slow. If the server rejects the setting, the request is sent again without it, and that model is called without it from then on (until the page is reloaded, or the extension's background worker stops). Ollama honors it from v0.12.5; with older versions, thinking models such as `qwen3` think before every translation and are slow, so update Ollama or use a model that does not think. Models that always think (such as Qwen3 Thinking) cannot be stopped this way and take a minute or more for a short passage, so use a model that does not think (an Instruct model, Gemma 3 and the like).
 - Thinking that a reasoning model puts ahead of its answer, ending with `</think>`, is removed from the translation.
 
 ### UI language
@@ -133,7 +134,7 @@ git config core.hooksPath .githooks && .githooks/write-version
 
 ## Chrome extension (page translation)
 
-The `extension/` folder contains a Chrome extension that translates the whole page you are viewing. Like the web app, it lets you switch between ChatGPT / Claude / Gemini.
+The `extension/` folder contains a Chrome extension that translates the whole page you are viewing. Like the web app, it lets you switch between ChatGPT / Claude / Gemini / an [OpenAI-compatible API](#openai-compatible-api).
 
 <img src="assets/extension-popup.png" alt="Langria Chrome extension popup" width="340">
 
@@ -141,7 +142,7 @@ The `extension/` folder contains a Chrome extension that translates the whole pa
 
 - Toggle "Translate this page" / "Show original" from the toolbar popup
 - The UI follows Chrome's language (Japanese or English). The "EN / JA" toggle in the popup and the settings page also changes the context menu and the selection bubble (the extension's description and the shortcut's description follow Chrome's language)
-- Switch between ChatGPT / Claude / Gemini and choose a translation mode (the same five as the web app)
+- Switch between ChatGPT / Claude / Gemini / an OpenAI-compatible API and choose a translation mode (the same five as the web app)
 - Choose the target language from the same list as the web app (Japanese by default when the UI is in Japanese, English otherwise), or type any other language under "Other"
 - Changing the target language or translation mode in the popup after translating restores the original and translates again right away (including text the page copied or re-rendered from the translation)
 - Translates what is on screen first and the rest as you scroll (faster, and uses less of your API quota than sending the whole page at once)
@@ -154,7 +155,7 @@ The `extension/` folder contains a Chrome extension that translates the whole pa
 ### Installation
 
 1. Install Langria from the [Chrome Web Store](https://chromewebstore.google.com/detail/nkoehfnflmidmigojnlfldmmgjnnkmoa).
-2. Open the settings page from the Langria toolbar icon → gear, enter the API key (and model name if needed) for the services you use, and save. Until an API key is saved, the popup shows the same short guide as the web app, with a link to get a free Gemini API key and a button that opens the settings page.
+2. Open the settings page from the Langria toolbar icon → gear, enter the API key (and model name if needed; for an OpenAI-compatible API, the base URL and model name) for the services you use, and save. Until an API key is saved, the popup shows the same short guide as the web app, with a link to get a free Gemini API key and a button that opens the settings page.
 
 The extension stores its settings in `chrome.storage.local`, so you need to enter them separately from the web app. The privacy policy is in [docs/privacy/](docs/privacy/index.html) (published at <https://langria.net/privacy/>).
 

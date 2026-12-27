@@ -106,17 +106,18 @@ docker run --rm -p 8080:8080 ghcr.io/shigeya-t/langria
 
 ### OpenAI互換API
 
-「互換API」（⇄ のボタン）を選ぶと、OpenAI の Chat Completions API に対応したサーバー（OpenRouter、Groq、DeepSeek や、手元のパソコンの Ollama・LM Studio など）で翻訳できます。Webアプリだけの機能です（拡張機能・スマホアプリにはありません）。
+「互換API」（⇄ のボタン）を選ぶと、OpenAI の Chat Completions API に対応したサーバー（OpenRouter、Groq、DeepSeek や、手元のパソコンの Ollama・LM Studio など）で翻訳できます。Webアプリと Chrome拡張機能の機能です（スマホアプリにはありません）。
 
 1. 設定で **ベース URL** を入力します。ふつうは `/v1` で終わるアドレスです（例: `https://openrouter.ai/api/v1`、Ollama なら `http://localhost:11434/v1`）。リクエストは `<ベース URL>/chat/completions` に送ります。`/chat/completions` まで書いた URL でもかまいません。
 2. サーバーがキーを求めるなら **APIキー**（`Authorization: Bearer …` で送ります。手元のサーバーなら空欄のままで可）と、**モデル名**（初期値はありません）を入力します。
-3. 「保存する」を押します。
+3. 「保存する」を押します。拡張機能では、そのサーバーへのアクセスの許可を Chrome が求めるので、許可してください。
 
-- ベース URL は https にしてください。この端末（`http://localhost` / `http://127.0.0.1`）だけは http でも使えます。ページの Content-Security-Policy でこれ以外は許可していません。
-- ブラウザから直接サーバーへリクエストするため、サーバー側でページのオリジンからのリクエストを許可（CORS）しておく必要があります。Ollama なら、起動する前に `OLLAMA_ORIGINS` にオリジンを設定します（例: `OLLAMA_ORIGINS=https://langria.net`、`http://localhost:8000`）。LM Studio はサーバー設定の「Enable CORS」をオンにします。
-- つながらなかったときは、サーバーから応答はあったが CORS で拒否されたのか（許可すべきオリジンも出します）、サーバーにつながらなかったのかを翻訳欄に出します。ファイル（`file://`）として開いたページはたいていのサーバーに拒否されるので、フォルダを配信して `http://localhost` から開いてください。
+- ベース URL は https にしてください。この端末（`http://localhost` / `http://127.0.0.1`）だけは http でも使えます。
+- **Webアプリ**: ブラウザから直接サーバーへリクエストするため、サーバー側でページのオリジンからのリクエストを許可（CORS）しておく必要があります。Ollama なら、起動する前に `OLLAMA_ORIGINS` にオリジンを設定します（例: `OLLAMA_ORIGINS=https://langria.net`、`http://localhost:8000`）。LM Studio はサーバー設定の「Enable CORS」をオンにします。
+- **拡張機能**: サーバーへのアクセスを許可してあれば、サーバー側の CORS の設定は要りません。ただし Ollama は知らないオリジンからのリクエストを拒否する（HTTP 403）ので、`OLLAMA_ORIGINS` に拡張機能のオリジンを加えます（ストア版は `chrome-extension://nkoehfnflmidmigojnlfldmmgjnnkmoa`。リポジトリから読み込んだものは ID が違い、エラーの表示に正しい値が出ます）。応答は4分まで待ちます。
+- Webアプリでつながらなかったときは、サーバーから応答はあったが CORS で拒否されたのか（許可すべきオリジンも出します）、サーバーにつながらなかったのかを翻訳欄に出します。ファイル（`file://`）として開いたページはたいていのサーバーに拒否されるので、フォルダを配信して `http://localhost` から開いてください。
 - インターネット上のページ（`langria.net/app/` など）からこの端末のサーバーへつなぐとき、Chrome が許可を求めることがあります（ローカル ネットワーク アクセス）。
-- 翻訳にはほとんど推論が要らず、考えさせると（Ollama の Qwen3 など）遅くなるので、考えないよう指定して送ります（`"reasoning_effort": "none"`）。サーバーがこの指定を受け付けなければ、指定なしで送り直し、そのモデルでは以後（ページを読み込み直すまで）指定せずに送ります。Ollama は v0.12.5 からこの指定に従います。それより前の版では、`qwen3` など考えるモデルが毎回考えてから訳すので遅くなります。Ollama を更新するか、考えないモデルを使ってください。常に考えるモデル（Qwen3 の Thinking 版など）はこの指定では止まらず、短い文でも1分以上かかるので、考えないモデル（Instruct 版や Gemma 3 など）を使ってください。
+- 翻訳にはほとんど推論が要らず、考えさせると（Ollama の Qwen3 など）遅くなるので、考えないよう指定して送ります（`"reasoning_effort": "none"`）。サーバーがこの指定を受け付けなければ、指定なしで送り直し、そのモデルでは以後（ページを読み込み直すか、拡張機能のバックグラウンドが止まるまで）指定せずに送ります。Ollama は v0.12.5 からこの指定に従います。それより前の版では、`qwen3` など考えるモデルが毎回考えてから訳すので遅くなります。Ollama を更新するか、考えないモデルを使ってください。常に考えるモデル（Qwen3 の Thinking 版など）はこの指定では止まらず、短い文でも1分以上かかるので、考えないモデル（Instruct 版や Gemma 3 など）を使ってください。
 - 推論モデルが答えの前に考えた内容（`</think>` で終わる部分）を付けた場合は、訳文から取り除きます。
 
 ### 表示言語
@@ -133,7 +134,7 @@ git config core.hooksPath .githooks && .githooks/write-version
 
 ## Chrome拡張機能（Webページ翻訳）
 
-`extension/` フォルダには、表示中のWebページをまるごと翻訳するChrome拡張機能が入っています。Webアプリと同じく ChatGPT / Claude / Gemini を切り替えて使えます。
+`extension/` フォルダには、表示中のWebページをまるごと翻訳するChrome拡張機能が入っています。Webアプリと同じく ChatGPT / Claude / Gemini / [OpenAI互換API](#openai互換api) を切り替えて使えます。
 
 <img src="assets/extension-popup-ja.png" alt="Langria Chrome拡張機能のポップアップ画面" width="340">
 
@@ -141,7 +142,7 @@ git config core.hooksPath .githooks && .githooks/write-version
 
 - ツールバーのポップアップから「このページを翻訳」「原文に戻す」を切り替え
 - 表示言語は Chrome の言語に合わせて日本語または英語。ポップアップと設定画面の「EN / JA」スイッチで切り替えると、右クリックメニューや選択翻訳の吹き出しにも反映（拡張機能の説明文とショートカットの説明は Chrome の言語に従います）
-- ChatGPT / Claude / Gemini の切り替え、翻訳モードの選択（Webアプリと同じ5種類）
+- ChatGPT / Claude / Gemini / OpenAI互換API の切り替え、翻訳モードの選択（Webアプリと同じ5種類）
 - 翻訳先はWebアプリと同じ一覧から選択（初期値は、表示言語が日本語なら日本語、それ以外は英語）し、一覧にない言語は「その他」で自由に入力
 - 翻訳後にポップアップで翻訳先や翻訳モードを切り替えると、原文に戻してからすぐに翻訳し直し（ページ側が翻訳済みの文をコピー・再描画した部分も原文に戻します）
 - 表示中の部分から順に翻訳し、スクロールに合わせて続きを順次翻訳（ページ全体を一度に送らないので速く、APIの消費も少ない）
@@ -154,7 +155,7 @@ git config core.hooksPath .githooks && .githooks/write-version
 ### インストール
 
 1. [Chrome ウェブストア](https://chromewebstore.google.com/detail/nkoehfnflmidmigojnlfldmmgjnnkmoa?hl=ja)から Langria をインストールします。
-2. ツールバーの Langria アイコン → 歯車から設定画面を開き、使うサービスのAPIキー（必要ならモデル名も）を入力して保存します。APIキーがまだ保存されていない間は、ポップアップに Webアプリと同じ案内（無料の Gemini APIキーの取得先へのリンクと、設定画面を開くボタン）が出ます。
+2. ツールバーの Langria アイコン → 歯車から設定画面を開き、使うサービスのAPIキー（必要ならモデル名も。OpenAI互換API ではベース URL とモデル名）を入力して保存します。APIキーがまだ保存されていない間は、ポップアップに Webアプリと同じ案内（無料の Gemini APIキーの取得先へのリンクと、設定画面を開くボタン）が出ます。
 
 拡張機能の設定は `chrome.storage.local` に保存されるため、Webアプリとは別に入力が必要です。プライバシーポリシーは [docs/privacy/](docs/privacy/ja.html)（公開URL: <https://langria.net/privacy/ja.html>）にあります。
 

@@ -1,22 +1,27 @@
-import { configs, loadSettings } from './lib/providers.js';
+import { configs, loadSettings, normalizeBaseUrl, serverAccess } from './lib/providers.js';
 
 const $ = (selector) => document.querySelector(selector);
 const t = (key, params) => LangriaI18n.t(key, params);
-const orbs = { openai: '✦', anthropic: 'A', gemini: '✧' };
+const orbs = { openai: '✦', anthropic: 'A', gemini: '✧', compatible: '⇄' };
 
 // `keepTyped` keeps values typed but not saved yet, for redrawing in another UI language.
 function renderFields(settings, { keepTyped = false } = {}) {
   const typed = keepTyped ? [...$('#providerFields').querySelectorAll('input')].map((input) => [input.id, input.value]) : [];
   $('#providerFields').innerHTML = '';
   for (const [id, config] of Object.entries(configs)) {
+    const compatible = id === 'compatible';
     const section = document.createElement('section');
     section.className = 'provider-card';
     section.innerHTML = `
-      <h2><span class="provider-orb ${id}">${orbs[id]}</span>${config.name}</h2>
+      <h2><span class="provider-orb ${id}">${orbs[id]}</span>${compatible ? t('web.compatible') : config.name}</h2>${compatible ? `
+      <label class="field-label" for="baseUrl">${t('web.baseUrl')}</label>
+      <input id="baseUrl" class="model-input" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/v1" aria-describedby="baseUrlNote baseUrlHint" />
+      <p class="field-note" id="baseUrlNote" role="status"></p>
+      <p class="field-hint" id="baseUrlHint">${t('options.baseUrlHint')}</p>` : ''}
       <label class="field-label" for="key-${id}">${t('settings.apiKey')}</label>
-      <div class="key-field"><input id="key-${id}" type="password" autocomplete="off" placeholder="${t('settings.keyPlaceholder')}" /><button type="button" data-toggle="key-${id}">${t('settings.show')}</button></div>
+      <div class="key-field"><input id="key-${id}" type="password" autocomplete="off" placeholder="${t(compatible ? 'web.compatibleKeyPlaceholder' : 'settings.keyPlaceholder')}" /><button type="button" data-toggle="key-${id}">${t('settings.show')}</button></div>
       <label class="field-label" for="model-${id}">${t('settings.model')}</label>
-      <input id="model-${id}" class="model-input" type="text" placeholder="${config.model}" />
+      <input id="model-${id}" class="model-input" type="text" placeholder="${compatible ? t('web.compatibleModelPlaceholder') : config.model}" />
       <label class="field-label" for="rate-${id}">${t('options.rateLimit')} <span class="hint">${t('options.rateHint')}</span></label>
       <input id="rate-${id}" class="model-input" type="number" min="0" step="1" />`;
     const keyInput = section.querySelector(`#key-${id}`);
@@ -28,6 +33,9 @@ function renderFields(settings, { keepTyped = false } = {}) {
     section.querySelector(`#rate-${id}`).value = settings.rateLimits[id];
     $('#providerFields').appendChild(section);
   }
+  $('#baseUrl').value = settings.compatibleUrl;
+  $('#baseUrl').addEventListener('input', () => showBaseUrlNote(''));
+  checkServerAccess(settings.compatibleUrl);
   for (const [id, value] of typed) {
     const input = document.getElementById(id);
     if (input && !input.disabled) input.value = value;
@@ -40,6 +48,13 @@ function renderFields(settings, { keepTyped = false } = {}) {
   }));
 }
 
+function showBaseUrlNote(message) { $('#baseUrlNote').textContent = message; }
+
+async function checkServerAccess(baseUrl) {
+  const allowed = !baseUrl || await chrome.permissions.contains(serverAccess(baseUrl));
+  showBaseUrlNote(allowed ? '' : t('options.noServerAccess', { site: new URL(baseUrl).host }));
+}
+
 function toast(message) {
   $('#toast').textContent = message;
   $('#toast').classList.add('show');
@@ -48,15 +63,23 @@ function toast(message) {
 
 $('#settingsForm').addEventListener('submit', async (event) => {
   event.preventDefault();
+  const compatibleUrl = normalizeBaseUrl($('#baseUrl').value);
+  if (!compatibleUrl && $('#baseUrl').value.trim()) { showBaseUrlNote(t('web.baseUrlInvalid')); $('#baseUrl').focus(); return; }
+  // Asked first, while the click still counts as a user gesture. Chrome only
+  // shows its prompt when the server is not allowed yet.
+  const access = compatibleUrl && chrome.permissions.request(serverAccess(compatibleUrl)).catch(() => {});
   const models = {}, rateLimits = {};
   for (const [id, config] of Object.entries(configs)) {
     models[id] = $(`#model-${id}`).value.trim() || config.model;
     const rate = $(`#rate-${id}`).value.trim();
     rateLimits[id] = Math.max(0, Math.floor(Number(rate)) || 0);
   }
-  await chrome.storage.local.set({ models, rateLimits, rateLimitsVersion: 1 });
+  await chrome.storage.local.set({ models, compatibleUrl, rateLimits, rateLimitsVersion: 1 });
   if (!keysLocked()) await saveApiKeys(typedKeys());
+  $('#baseUrl').value = compatibleUrl;
   toast(t('options.saved'));
+  await access;
+  checkServerAccess(compatibleUrl);
 });
 
 // With encryption on, editing the keys needs the key derived on this page;
