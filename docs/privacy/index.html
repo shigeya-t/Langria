@@ -24,13 +24,13 @@
       </header>
 
       <h1>Privacy Policy</h1>
-      <p class="updated">Last updated: December 19, 2026</p>
+      <p class="updated">Last updated: December 27, 2026</p>
 
       <p>This policy explains how the Langria Chrome extension (“Langria – AI Web Page Translator”) the Langria web app, the Langria iOS app (including its Apple Watch app) and the Langria Android app handle your data. Langria has no server of its own: the developer does not receive, collect or store any of your data.</p>
 
       <div class="summary">
         <ul>
-          <li>Text is sent only to the AI service you choose (OpenAI, Anthropic or Google), and only when you ask for a translation.</li>
+          <li>Text is sent only to the AI service you choose (OpenAI, Anthropic, Google, or an OpenAI-compatible server you set up), and only when you ask for a translation.</li>
           <li>Your API keys and settings stay in your browser. API keys can be encrypted with a passkey or passphrase.</li>
           <li>The extension and the web app have no analytics, no tracking and no ads. The iOS and Android apps show ads from Google AdMob; the text you translate is never used for them.</li>
           <li>Your data is never sold.</li>
@@ -40,8 +40,8 @@
       <h2>Data Langria handles</h2>
       <ul>
         <li><strong>Website content</strong>: the text of the page you choose to translate, or the text you select and translate from the context menu. It is read only after you start a translation (from the toolbar popup, the context menu or the keyboard shortcut). While a page stays translated, text added to it later is read too, and text is sent as it scrolls into view, until you restore the original or reload the page.</li>
-        <li><strong>API keys</strong>: the keys you enter for OpenAI, Anthropic or Google Gemini, and in the web app, for an OpenAI-compatible API you set up.</li>
-        <li><strong>Settings</strong>: the selected service, model names, target language, translation mode, request limits and UI language.</li>
+        <li><strong>API keys</strong>: the keys you enter for OpenAI, Anthropic or Google Gemini, and in the extension and the web app, for an OpenAI-compatible API you set up.</li>
+        <li><strong>Settings</strong>: the selected service, model names, the base URL of an OpenAI-compatible API if you set one, target language, translation mode, request limits and UI language.</li>
         <li><strong>Photos (iOS app)</strong>: photos you take or choose to translate the text in them. The text is read on your device (Apple’s Vision framework); the image is neither sent nor stored. Only the recognized text is sent for translation.</li>
         <li><strong>Photos (Android app)</strong>: the same, with the text read on your device by Google’s ML Kit (its models come with Google Play services). The image is neither sent nor stored; a photo taken with the camera is kept only in the app’s cache until the next one replaces it. Google Play services may collect usage and diagnostic data about ML Kit, but not the image or its text (<a href="https://developers.google.com/ml-kit/terms">ML Kit terms</a>).</li>
         <li><strong>Voice (iOS app)</strong>: microphone audio while voice input is on, turned into text by Apple’s speech recognition. It is processed on your device when the language supports on-device recognition; otherwise it is sent to Apple, as with keyboard dictation (<a href="https://www.apple.com/legal/privacy/">Apple Privacy Policy</a>). Langria does not store the audio and sends only the text to the AI service. Reading the translation aloud happens on your device.</li>
@@ -56,7 +56,7 @@
         <li>ChatGPT: OpenAI (<code>api.openai.com</code>) — <a href="https://openai.com/policies/privacy-policy/">OpenAI Privacy Policy</a></li>
         <li>Claude: Anthropic (<code>api.anthropic.com</code>) — <a href="https://www.anthropic.com/legal/privacy">Anthropic Privacy Policy</a></li>
         <li>Gemini: Google (<code>generativelanguage.googleapis.com</code>) — <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and <a href="https://ai.google.dev/gemini-api/terms">Gemini API Terms</a></li>
-        <li>OpenAI-compatible API (web app only): the server at the base URL you enter in Settings, such as a service you have an account with or a model running on your own computer. Langria does not choose this destination; its handling of the text is governed by whoever runs that server.</li>
+        <li>OpenAI-compatible API (extension and web app): the server at the base URL you enter in Settings, such as a service you have an account with or a model running on your own computer. Langria does not choose this destination; its handling of the text is governed by whoever runs that server.</li>
       </ul>
       <p>How that service handles the text (for example, retention and whether it is used for training) is governed by its own terms and your account settings with it. Please review them before translating sensitive content. Apart from the mobile apps’ ads (below), Langria sends nothing to any other destination.</p>
       <p>The web app published at <a href="https://langria.net/app/">langria.net/app/</a> is hosted on GitHub Pages and loads its fonts from Google Fonts. As with any website, GitHub and Google receive your IP address and browser information when the page loads; they do not receive the text you translate or your API keys. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a> and the <a href="https://developers.google.com/fonts/faq/privacy">Google Fonts privacy FAQ</a>.</p>
@@ -90,6 +90,7 @@
         <li><code>storage</code>: to keep your API keys and settings on your device.</li>
         <li><code>contextMenus</code>: to add “Translate with Langria” to the right-click menu.</li>
         <li>Access to <code>api.openai.com</code>, <code>api.anthropic.com</code> and <code>generativelanguage.googleapis.com</code>: to send translation requests to the service you choose.</li>
+        <li>Optional access to an OpenAI-compatible server: when you save its base URL in the extension’s settings, Chrome asks for access to that one server, to send translation requests to it. You can withdraw the access in <code>chrome://extensions</code>.</li>
         <li>Camera (iOS app): to photograph text to translate, only when you choose to take a photo. Photos are received only as you pick them in the system photo picker; the app does not ask for access to your whole library. Face ID is used only to unlock your API keys.</li>
         <li>Microphone and speech recognition (iOS app): only when you turn on voice input.</li>
         <li>Android app: the microphone, only when you turn on voice input; the fingerprint or face prompt, only to unlock your API keys. Photos are taken with the system camera app and received only as you pick them in the system photo picker; the app has no camera or storage permission. Text shared with Langria from other apps is put into the original pane, as if you typed it.</li>

@@ -2,7 +2,10 @@
 export const configs = {
   openai: { name: 'ChatGPT', model: 'gpt-6-luna' },
   anthropic: { name: 'Claude', model: 'claude-haiku-5-5' },
-  gemini: { name: 'Gemini', model: 'gemini-3.5-flash-lite' }
+  gemini: { name: 'Gemini', model: 'gemini-3.5-flash-lite' },
+  // Any server that speaks the Chat Completions API (OpenRouter, Ollama, LM
+  // Studio…). It has no default model, and the key is optional (see isConfigured).
+  compatible: { get name() { return LangriaI18n.t('web.compatibleName'); }, model: '' }
 };
 
 // Labels are the `mode.<key>` messages in i18n.js.
@@ -27,7 +30,28 @@ export function targetLanguageName(settings) {
 }
 
 // `target` left empty means LangriaI18n.defaultTarget(), which follows the UI language.
-export const defaults = { provider: 'openai', mode: 'faithful', target: '', customTarget: '', apiKeys: {}, models: {}, rateLimits: {}, rateLimitsVersion: 0, uiLanguage: '' };
+export const defaults = { provider: 'openai', mode: 'faithful', target: '', customTarget: '', apiKeys: {}, models: {}, compatibleUrl: '', rateLimits: {}, rateLimitsVersion: 0, uiLanguage: '' };
+
+// The base URL of the OpenAI-compatible API, without a trailing slash or
+// /chat/completions, or '' when not allowed: https, or http only on this
+// computer, so that keys and page text never cross a network in the clear.
+// The same rule as normalizeBaseUrl in the web app's app.js.
+export function normalizeBaseUrl(value) {
+  let url;
+  try { url = new URL(value.trim()); } catch { return ''; }
+  const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) return '';
+  if (url.username || url.password) return '';
+  url.search = ''; url.hash = '';
+  return url.href.replace(/\/+$/, '').replace(/\/chat\/completions$/, '');
+}
+
+// The host access that lets the service worker call the server whether or not
+// it allows other origins (CORS). Asked for when the settings are saved.
+export function serverAccess(baseUrl) {
+  const { protocol, hostname } = new URL(baseUrl);
+  return { origins: [`${protocol}//${hostname}/*`] };
+}
 
 // With encryption on, chrome.storage.local holds only the encrypted `vault`
 // (see lib/vault.js); the options page puts the decrypted keys in
@@ -40,6 +64,7 @@ export async function loadSettings() {
   LangriaI18n.setLanguage(settings.uiLanguage);
   settings.target = legacyTargets[settings.target] ?? settings.target;
   if (settings.target !== customTarget && !targetLanguages[settings.target]) settings.target = LangriaI18n.defaultTarget();
+  settings.compatibleUrl = normalizeBaseUrl(settings.compatibleUrl);
   if (vault) {
     const { apiKeys } = await chrome.storage.session.get('apiKeys');
     settings.apiKeys = apiKeys || {};
@@ -94,7 +119,14 @@ export async function unlockVault(passphrase) {
   return keys;
 }
 
+// Whether the selected service has what it needs to translate.
+export function isConfigured(settings) {
+  if (settings.provider === 'compatible') return Boolean(settings.compatibleUrl && modelFor(settings));
+  return Boolean(settings.apiKeys?.[settings.provider]);
+}
+
 export function missingKeyMessage(settings) {
+  if (settings.provider === 'compatible') return LangriaI18n.t('ext.compatibleSetup');
   const name = configs[settings.provider].name;
   return LangriaI18n.t(settings.lockMethod ? 'error.missingKeyVault' : 'error.missingKey', { name });
 }

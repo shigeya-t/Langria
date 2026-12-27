@@ -25,6 +25,7 @@ HOW IT WORKS
 
 FEATURES
 • Switch between ChatGPT, Claude and Gemini, and set the model for each.
+• Or use any OpenAI-compatible API, such as OpenRouter or a model running on your own computer with Ollama or LM Studio.
 • Translate into English, Japanese, Chinese, Korean, Spanish, French, German and many more — or type any language under "Other".
 • Five translation modes: Faithful, Natural, Business, Casual & social, Technical.
 • Works well on free API plans: when a service says "too many requests", Langria waits, tries again and spaces out later requests for you. You can also set a per-minute limit yourself.
@@ -38,7 +39,7 @@ PRIVACY
 • No analytics, no tracking, no ads.
 
 REQUIREMENTS
-An API key for at least one of OpenAI, Anthropic or Google Gemini (Google AI Studio). API usage is billed by each service according to its pricing; Gemini offers a free tier.
+An API key for at least one of OpenAI, Anthropic or Google Gemini (Google AI Studio), or a server with an OpenAI-compatible API. API usage is billed by each service according to its pricing; Gemini offers a free tier.
 
 Langria is an independent project and is not affiliated with or endorsed by OpenAI, Anthropic or Google.
 
@@ -64,6 +65,7 @@ Langria は、表示中のWebページや選択した文章を、選んだAIサ�
 
 主な機能
 ・ChatGPT / Claude / Gemini を切り替えられます。モデルもサービスごとに設定できます。
+・OpenAI互換API（OpenRouter や、手元のパソコンの Ollama・LM Studio など）も使えます。
 ・英語・日本語・中国語・韓国語・スペイン語・フランス語・ドイツ語など多数の言語に翻訳できます。一覧にない言語も「その他」で指定できます。
 ・翻訳モードは5種類（原文に忠実 / ネイティブらしい自然な訳 / ビジネス文書向け / 会話・SNS向け / 技術文書向け）。
 ・無料プランでも使いやすいよう、サービスから「リクエストが多すぎる」と返されたときは少し待って自動で再試行し、以降のリクエストの間隔も調整します。1分あたりの上限を自分で設定することもできます。
@@ -77,7 +79,7 @@ Langria は、表示中のWebページや選択した文章を、選んだAIサ�
 ・アクセス解析・トラッキング・広告はありません。
 
 必要なもの
-OpenAI・Anthropic・Google Gemini（Google AI Studio）のいずれかのAPIキー。APIの利用料金は各サービスの料金体系に従って請求されます（Gemini には無料枠があります）。
+OpenAI・Anthropic・Google Gemini（Google AI Studio）のいずれかのAPIキー、または OpenAI互換API のサーバー。APIの利用料金は各サービスの料金体系に従って請求されます（Gemini には無料枠があります）。
 
 Langria は個人による独立したプロジェクトであり、OpenAI・Anthropic・Google とは提携しておらず、これらの企業による承認を受けたものではありません。
 
@@ -109,7 +111,7 @@ Langria は個人による独立したプロジェクトであり、OpenAI・Ant
 ### Single purpose（単一用途）
 
 ```text
-Translates the web page the user is viewing, or text the user selects, into the user's chosen language using the AI service (OpenAI, Anthropic or Google Gemini) and API key the user provides.
+Translates the web page the user is viewing, or text the user selects, into the user's chosen language using the AI service (OpenAI, Anthropic, Google Gemini, or an OpenAI-compatible server the user sets up) and API key the user provides.
 ```
 
 ### Permission justification（権限の理由）
@@ -117,7 +119,7 @@ Translates the web page the user is viewing, or text the user selects, into the 
 **activeTab**
 
 ```text
-Lets Langria read and replace the text of the current tab only after the user asks to translate it (toolbar popup, context menu or keyboard shortcut). No host access to websites is granted at install; access to frames embedded from other sites is optional and asked for per site (see the host permission).
+Lets Langria read and replace the text of the current tab only after the user asks to translate it (toolbar popup, context menu or keyboard shortcut). No host access to websites is granted at install; access to frames embedded from other sites, and to an OpenAI-compatible server the user sets up, is optional and asked for per site (see the host permission).
 ```
 
 **scripting**
@@ -129,7 +131,7 @@ Injects Langria's own bundled content script (content.js and lib/i18n.js) into t
 **storage**
 
 ```text
-Stores the user's settings (selected AI service, model names, target language, translation mode, UI language) and the API keys the user enters, locally in chrome.storage.local. When encryption is enabled, only the encrypted keys are stored; unlocked keys are kept in chrome.storage.session until the browser closes. A per-minute request limit reported by a service (e.g. the Gemini free tier) is also kept there, to space out requests. While the popup asks for access to a site, the tab's ID is kept there briefly, so that the site's frames can be translated once access is granted.
+Stores the user's settings (selected AI service, model names, base URL of an OpenAI-compatible API, target language, translation mode, UI language) and the API keys the user enters, locally in chrome.storage.local. When encryption is enabled, only the encrypted keys are stored; unlocked keys are kept in chrome.storage.session until the browser closes. A per-minute request limit reported by a service (e.g. the Gemini free tier) is also kept there, to space out requests. While the popup asks for access to a site, the tab's ID is kept there briefly, so that the site's frames can be translated once access is granted.
 ```
 
 **contextMenus**
@@ -143,9 +145,15 @@ Adds "Translate this page with Langria" and "Translate “<selected text>” wit
 ダッシュボードの欄は1つで、`host_permissions`（AIサービスのAPI）と `optional_host_permissions`（https://\*/\* / http://\*/\*）の両方をここで説明する。
 
 ```text
-api.openai.com, api.anthropic.com and generativelanguage.googleapis.com: sends the text to be translated, with the user's own API key, directly to the AI service the user selected. These are the only hosts Langria contacts; it has no server of its own.
+api.openai.com, api.anthropic.com and generativelanguage.googleapis.com: sends the text to be translated, with the user's own API key, directly to the AI service the user selected. Langria has no server of its own; the only other host it contacts is an OpenAI-compatible server, if the user sets one up (below).
 
-Optional https://*/* and http://*/*: nothing is granted at install. Some pages embed part of their content (for example a job application form) in a frame from another site, which activeTab does not reach. When the page being translated has such a frame, the popup names that site, and access is granted for that one site only after the user clicks "Allow access to translate it" and approves Chrome's prompt. Langria then injects its bundled content script into that site's frames to translate their text the same way as the page. The user can withdraw each site's access in chrome://extensions.
+Optional https://*/* and http://*/*: nothing is granted at install. They are used for two things, each asked for one site at a time.
+
+1. Frames from other sites. Some pages embed part of their content (for example a job application form) in a frame from another site, which activeTab does not reach. When the page being translated has such a frame, the popup names that site, and access is granted for that one site only after the user clicks "Allow access to translate it" and approves Chrome's prompt. Langria then injects its bundled content script into that site's frames to translate their text the same way as the page.
+
+2. An OpenAI-compatible API. The user can enter the base URL of a server of their choice in the settings (for example OpenRouter, or Ollama on their own computer; https only, except localhost). Its address is not known in advance, so when the user presses Save, Chrome asks for access to that one server. Langria then sends the text to be translated to it, with the API key the user entered for it, if any.
+
+The user can withdraw each site's access in chrome://extensions.
 ```
 
 ### Remote code（リモートコード）

@@ -1,4 +1,4 @@
-import { configs, translationModes, modelFor, missingKeyMessage } from './providers.js';
+import { configs, translationModes, modelFor, isConfigured, missingKeyMessage, serverAccess } from './providers.js';
 
 const t = (key, params) => LangriaI18n.t(key, params);
 
@@ -34,12 +34,16 @@ const MAX_RETRIES = 5;
 const MAX_RETRY_WAIT_MS = 60000;
 // Long enough for a reply of maxTokens at a slow pace (~200 tokens/s).
 const requestTimeoutMs = (maxTokens) => 30000 + maxTokens * 5;
+// An OpenAI-compatible server may be this computer, which loads the model
+// first and answers one request at a time. Kept under the 5 minutes Chrome
+// gives a service worker to handle a message.
+const COMPATIBLE_TIMEOUT_MS = 240000;
 
 // Requests to each provider are spaced evenly (60s / perMinute apart) so they
 // stay under the service's per-minute quota (e.g. Gemini's free tier). A
 // sliding window would let a whole minute's worth go out at once and then
 // stall page translation for most of a minute.
-const nextSlot = { openai: 0, anthropic: 0, gemini: 0 };
+const nextSlot = { openai: 0, anthropic: 0, gemini: 0, compatible: 0 };
 
 async function waitForRateLimit(provider, perMinute) {
   const now = Date.now();
@@ -156,8 +160,35 @@ function getOpenAIText(data) {
     .join('');
 }
 
+// Chat Completions content is a string, or with some servers an array of parts.
+// Reasoning models may put their thinking ahead of the answer, ending it with
+// </think>. The opening tag is often missing, as the chat template puts it in
+// the prompt, so all text up to the first closing tag is dropped.
+function chatCompletionText(content) {
+  const text = Array.isArray(content) ? content.map((part) => (typeof part === 'string' ? part : part?.text || '')).join('') : content || '';
+  const end = text.indexOf('</think>');
+  return end < 0 ? text : text.slice(end + '</think>'.length);
+}
+
+// OpenAI-compatible servers differ in how they report errors (an object, a
+// plain string, text or HTML), so the status and whatever came back are shown.
+function compatibleErrorDetail(status, data, raw) {
+  const message = typeof data.error === 'string' ? data.error : data.error?.message || (typeof data.message === 'string' ? data.message : '');
+  const detail = message || raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+  return `HTTP ${status}${detail ? ` — ${detail}` : ''}`;
+}
+
+// The browser does not say why a request failed. Without access to the site,
+// the likely reason is that the server does not allow this extension (CORS).
+async function networkErrorMessage(provider, url) {
+  if (provider !== 'compatible') return t('error.network', { name: configs[provider].name });
+  const { origin } = new URL(url);
+  const allowed = await chrome.permissions.contains(serverAccess(url)).catch(() => true);
+  return t(allowed ? 'web.compatibleUnreachable' : 'ext.compatibleNoAccess', { url: origin });
+}
+
 async function postJSON(provider, model, url, headers, body, maxTokens) {
-  const signal = AbortSignal.timeout(requestTimeoutMs(maxTokens));
+  const signal = AbortSignal.timeout(provider === 'compatible' ? COMPATIBLE_TIMEOUT_MS : requestTimeoutMs(maxTokens));
   const timedOut = () => new TimeoutError(t('error.timeout', { name: configs[provider].name }));
   const started = Date.now();
   let response;
@@ -165,26 +196,32 @@ async function postJSON(provider, model, url, headers, body, maxTokens) {
     response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body), signal });
   } catch (error) {
     console.warn(`Langria: ${provider} request failed after ${Date.now() - started} ms`, error);
-    throw signal.aborted ? timedOut() : new FatalTranslationError(t('error.network', { name: configs[provider].name }));
+    throw signal.aborted ? timedOut() : new FatalTranslationError(await networkErrorMessage(provider, url));
   }
-  const data = await response.json().catch(() => ({}));
+  const raw = await response.text().catch(() => '');
+  let data = {};
+  try { data = JSON.parse(raw) || {}; } catch {} // An error page may be plain text or HTML.
+  const detail = provider === 'compatible' && !response.ok ? compatibleErrorDetail(response.status, data, raw) : data.error?.message;
   // Shown in the service worker's console (chrome://extensions > Inspect views).
-  console.info(`Langria: ${provider} HTTP ${response.status} in ${Date.now() - started} ms`, data.candidates?.[0]?.finishReason || data.promptFeedback?.blockReason || data.stop_reason || data.incomplete_details?.reason || '', data.error?.message || '');
+  console.info(`Langria: ${provider} HTTP ${response.status} in ${Date.now() - started} ms`, data.candidates?.[0]?.finishReason || data.promptFeedback?.blockReason || data.stop_reason || data.incomplete_details?.reason || data.choices?.[0]?.finish_reason || '', detail || '');
   if (signal.aborted) throw timedOut();
   if (response.status === 429) {
-    if (freeTierUnavailable(data)) throw new FatalTranslationError(`${t('error.freeTier', { name: configs[provider].name, model })}\n${t('error.detail', { detail: data.error?.message || t('error.noDetail') })}`);
+    if (freeTierUnavailable(data)) throw new FatalTranslationError(`${t('error.freeTier', { name: configs[provider].name, model })}\n${t('error.detail', { detail: detail || t('error.noDetail') })}`);
     const daily = dailyQuota(data);
-    if (daily) throw new FatalTranslationError(dailyQuotaMessage(provider, model, daily, data.error?.message));
+    if (daily) throw new FatalTranslationError(dailyQuotaMessage(provider, model, daily, detail));
     const wait = retryAfterMs(response, data);
-    throw new RateLimitError(friendlyApiError(provider, model, 429, data.error?.message), wait, perMinuteQuota(data, wait));
+    throw new RateLimitError(friendlyApiError(provider, model, 429, detail), wait, perMinuteQuota(data, wait));
   }
-  if (!response.ok) throw new ApiError(friendlyApiError(provider, model, response.status, data.error?.message), response.status, data.error?.message);
+  // Ollama answers 403 with an empty body to origins it does not know.
+  if (provider === 'compatible' && response.status === 403 && !raw.trim()) throw new ApiError(t('ext.compatibleForbidden', { url: new URL(url).origin, origin: location.origin }), 403);
+  if (!response.ok) throw new ApiError(friendlyApiError(provider, model, response.status, detail), response.status, detail);
   return data;
 }
 
 // Retries rate-limited requests after the wait the service asks for. A 429
 // without a retry hint (e.g. a daily quota) is retried with backoff, then
-// reported to the user. Requests that time out are retried right away.
+// reported to the user. Requests that time out are retried right away, except
+// on an OpenAI-compatible server: one that slow would only fall further behind.
 async function callModel(settings, system, user, maxTokens, onWait) {
   await learnedReady;
   for (let attempt = 0; ; attempt++) {
@@ -192,7 +229,7 @@ async function callModel(settings, system, user, maxTokens, onWait) {
     try {
       return await requestModel(settings, system, user, maxTokens);
     } catch (error) {
-      if (error instanceof TimeoutError && attempt < MAX_RETRIES) { console.warn('Langria: timed out, retrying'); continue; }
+      if (error instanceof TimeoutError && settings.provider !== 'compatible' && attempt < MAX_RETRIES) { console.warn('Langria: timed out, retrying'); continue; }
       if (!(error instanceof RateLimitError) || attempt >= MAX_RETRIES) throw error;
       const wait = error.retryAfterMs ?? 5000 * 2 ** attempt;
       if (wait > MAX_RETRY_WAIT_MS) throw error;
@@ -231,26 +268,28 @@ function generationConfig(model, maxTokens, fast) {
   return config;
 }
 
-const rejectsFastSettings = new Set(); // "provider:model" that returned 400 with them.
+const rejectsFastSettings = new Set(); // "provider:model" that rejected them.
 
 async function requestModel(settings, system, user, maxTokens) {
   const { provider } = settings;
   const key = settings.apiKeys?.[provider];
   if (settings.locked) throw new FatalTranslationError(t('error.locked'));
-  if (!key) throw new FatalTranslationError(missingKeyMessage(settings));
+  if (!isConfigured(settings)) throw new FatalTranslationError(missingKeyMessage(settings));
   const model = modelFor(settings);
   const id = `${provider}:${model}`;
-  const fast = !rejectsFastSettings.has(id) && Boolean(provider === 'openai' ? reasoningEffort(model) : provider === 'gemini' && thinkingConfig(model));
+  // An OpenAI-compatible server may serve any model, so it is always asked to skip thinking.
+  const fast = !rejectsFastSettings.has(id) && Boolean(provider === 'openai' ? reasoningEffort(model) : provider === 'gemini' ? thinkingConfig(model) : provider === 'compatible');
   try {
-    return await sendRequest(provider, model, key, system, user, maxTokens, fast);
+    return await sendRequest(settings, model, key, system, user, maxTokens, fast);
   } catch (error) {
-    if (!fast || !(error instanceof ApiError) || error.status !== 400 || !/reason|think|effort/i.test(error.detail)) throw error;
+    if (!fast || !(error instanceof ApiError) || ![400, 422].includes(error.status) || !/reason|think|effort/i.test(error.detail)) throw error;
     rejectsFastSettings.add(id);
-    return sendRequest(provider, model, key, system, user, maxTokens, false);
+    return sendRequest(settings, model, key, system, user, maxTokens, false);
   }
 }
 
-async function sendRequest(provider, model, key, system, user, maxTokens, fast) {
+async function sendRequest(settings, model, key, system, user, maxTokens, fast) {
+  const { provider } = settings;
   let text;
   if (provider === 'openai') {
     const body = { model, instructions: system, input: user };
@@ -258,6 +297,15 @@ async function sendRequest(provider, model, key, system, user, maxTokens, fast) 
     const data = await postJSON(provider, model, 'https://api.openai.com/v1/responses', { Authorization: `Bearer ${key}` }, body, maxTokens);
     if (data.incomplete_details?.reason === 'max_output_tokens') throw new TruncatedError(t('error.truncated'));
     text = getOpenAIText(data);
+  } else if (provider === 'compatible') {
+    // No max_tokens or temperature: servers and models differ in what they accept.
+    // reasoning_effort "none" turns thinking off (Ollama, Groq and others).
+    const body = { model, stream: false, ...(fast && { reasoning_effort: 'none' }), messages: [{ role: 'system', content: system }, { role: 'user', content: user }] };
+    const data = await postJSON(provider, model, `${settings.compatibleUrl}/chat/completions`, key ? { Authorization: `Bearer ${key}` } : {}, body, maxTokens);
+    const choice = data.choices?.[0];
+    if (choice?.finish_reason === 'length') throw new TruncatedError(t('error.truncated'));
+    text = chatCompletionText(choice?.message?.content);
+    if (!text && choice?.finish_reason === 'content_filter') throw new BlockedError(t('error.blocked', { name: configs[provider].name, reason: 'content_filter' }));
   } else if (provider === 'anthropic') {
     const data = await postJSON(provider, model, 'https://api.anthropic.com/v1/messages', { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, { model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }, maxTokens);
     if (data.stop_reason === 'max_tokens') throw new TruncatedError(t('error.truncated'));

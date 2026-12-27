@@ -17,12 +17,12 @@ Langria は ChatGPT / Claude / Gemini を切り替えて使う翻訳ツールで
 
 | パス | 役割 |
 | --- | --- |
-| `app.js` | Webアプリの全ロジック（クラシックスクリプト）。翻訳、設定、ロック解除、入れ替えボタン。サービスには ChatGPT / Claude / Gemini のほか、Webアプリだけの OpenAI互換API（`compatible`。ベース URL の `/chat/completions` に送る。ベース URL は `langria-compatible-url`、キーは任意、既定のモデルなし）がある。`index.html` の CSP の `connect-src` を `https:` と localhost に広げているのはこのため（`normalizeBaseUrl` も同じ範囲だけを受け付ける）。翻訳できたら原文の言語を `langria-pair-source` に覚え、翻訳先の言語で入力されたら翻訳先をその言語に切り替える（`pairedTarget`。iOS・Android の `AppModel` も同じ）。どのサービスのキーもない間（`needsSetup`。ロック中は含めない）は、翻訳欄に APIキーの取り方の案内（`showSetupGuide`）を出す。拡張機能のポップアップも同じ案内（`#setupGuide`）を出す。翻訳欄のスピーカーのボタン（`speakTranslation`）は Web Speech API で訳文を読み上げる（言語は `languages.js` の `locale`、「その他」は `detectLanguage` で推定。端末内の標準の音声を `pickVoice` で選ぶ（macOS の英語にはおもしろ音声が並ぶため）。訳文が変わったら `stopSpeaking`） |
+| `app.js` | Webアプリの全ロジック（クラシックスクリプト）。翻訳、設定、ロック解除、入れ替えボタン。サービスには ChatGPT / Claude / Gemini のほか、OpenAI互換API（`compatible`。Webアプリと拡張機能だけ。ベース URL の `/chat/completions` に送る。ベース URL は `langria-compatible-url`、キーは任意、既定のモデルなし）がある。`index.html` の CSP の `connect-src` を `https:` と localhost に広げているのはこのため（`normalizeBaseUrl` も同じ範囲だけを受け付ける）。翻訳できたら原文の言語を `langria-pair-source` に覚え、翻訳先の言語で入力されたら翻訳先をその言語に切り替える（`pairedTarget`。iOS・Android の `AppModel` も同じ）。どのサービスのキーもない間（`needsSetup`。ロック中は含めない）は、翻訳欄に APIキーの取り方の案内（`showSetupGuide`）を出す。拡張機能のポップアップも同じ案内（`#setupGuide`）を出す。翻訳欄のスピーカーのボタン（`speakTranslation`）は Web Speech API で訳文を読み上げる（言語は `languages.js` の `locale`、「その他」は `detectLanguage` で推定。端末内の標準の音声を `pickVoice` で選ぶ（macOS の英語にはおもしろ音声が並ぶため）。訳文が変わったら `stopSpeaking`） |
 | `extension/background.js` | Service Worker（ES module）。API呼び出し、右クリックメニュー、ショートカット |
 | `extension/content.js` | 必要なときにページへ注入する。テキストの抽出・差し替え・復元、選択翻訳の吹き出し |
 | `extension/popup.js` / `options.js` / `unlock.js` | ポップアップ、設定画面、パスキー解除ウィンドウ（ES module） |
-| `extension/lib/providers.js` | サービス設定、翻訳モード、`loadSettings()`（保存値の補正・旧形式からの移行もここ） |
-| `extension/lib/translator.js` | プロンプト、API呼び出し、レート制限、429の再試行、バッチ分割 |
+| `extension/lib/providers.js` | サービス設定、翻訳モード、`loadSettings()`（保存値の補正・旧形式からの移行もここ）。OpenAI互換API（`compatible`）のベース URL は `compatibleUrl` に保存し、`normalizeBaseUrl` は `app.js` と同じ規則。設定画面で保存するときに、そのサーバーだけへのアクセスを `optional_host_permissions` から求める（`serverAccess`。CORS を設定していないサーバーでも使えるようにするため） |
+| `extension/lib/translator.js` | プロンプト、API呼び出し、レート制限、429の再試行、バッチ分割。OpenAI互換API は手元の遅いモデルもあるので、応答を4分まで待ち、時間切れでは再試行しない |
 | `extension/lib/i18n.js` | UIの文言（英語・日本語）、表示言語の判定、EN / JA スイッチ。**Webアプリと共用** |
 | `extension/lib/vault.js` | APIキーの暗号化と設定パネル。**Webアプリと共用** |
 | `extension/lib/languages.js` | 翻訳先の言語一覧。**Webアプリと共用** |
@@ -129,7 +129,7 @@ git config core.hooksPath .githooks && .githooks/write-version   # コミット�
 - 翻訳済みテキストの復元は `originals`（ノード→原文）と `sources`（翻訳文→原文）の両方で行います。ページ側が翻訳済みの文をコピーしても原文に戻せるようにするためです。`sources` で戻すのは、翻訳開始後に追加されて訳文と一致したノード（`copies`）だけです。最初からページにあった文は、たまたま訳文と同じでも書き換えません。
 - Webアプリでは、古いリクエストの応答が新しい入力を上書きしないよう、`latestRequest` で古い応答を捨てています。非同期処理を足すときは同じ配慮をしてください。
 - ページ翻訳は `document.body` に加えて、Shadow DOM（閉じたものはカスタム要素だけ `chrome.dom.openOrClosedShadowRoot` で取得）と同一オリジンの iframe の `contentDocument` を、トップフレームの `content.js` から辿ります（`innerTree`）。それぞれに MutationObserver を付け、iframe は `load` で読み直します。別オリジンの iframe には、利用者がポップアップで許可したサイト（`optional_host_permissions`）だけ、Service Worker が `allFrames` で `content.js` を注入し（`translateFrames`）、各フレームが自分の文書を翻訳します。開始・原文に戻す操作はトップフレームから Service Worker 経由で伝え、各フレームの進み具合（`frameStatus`）はトップフレームが合算してポップアップとバッジに出します。タブ全体に送るメッセージは全フレームに届くので、`getStatus` などに答えるのはトップフレームだけです
-- 拡張機能のページへのアクセス権は `activeTab` と、利用者がサイトごとに許可する `optional_host_permissions` だけです。常に持つ広い `host_permissions` は追加しないでください。
+- 拡張機能のページへのアクセス権は `activeTab` と、利用者がサイトごとに許可する `optional_host_permissions` だけです（OpenAI互換API のサーバーへのアクセスもこれで求めます）。常に持つ広い `host_permissions` は追加しないでください。
 - 機能や使い方を変えたら `README.md`（英語）と `README.ja.md`（日本語）の両方を更新します。ストアの説明文（`store/chrome/listing.md`）と紹介ページ（`docs/index.html` / `docs/ja.html`）も合わせて直します。
 - 権限・送信先・保存するデータを変えたら、`store/chrome/listing.md`（権限の理由・データ使用の申告）と `docs/privacy/` の両方（英語・日本語）も合わせて直します。iOSアプリなら `store/ios/listing.md` の「Appのプライバシー」と `PrivacyInfo.xcprivacy` も、Androidアプリなら `store/android/listing.md` の「データ セーフティ」と「権限」もです。審査ではコードの動作との一致を見られます。
 - Webアプリが読み込むファイルを増やしたら、`scripts/build-pages.sh` のコピー対象にも足してください（公開版の `app/` に入らず、読み込みに失敗します）。コンテナイメージにも入るよう、`Dockerfile` の `COPY`・`.dockerignore`・`container.yml` の `paths` とテストにも足します。

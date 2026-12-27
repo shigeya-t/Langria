@@ -128,7 +128,7 @@ async function main() {
     const tabId = await sw.evaluate(async (url) => (await chrome.tabs.query({ url }))[0].id, pageUrl);
     const popup = await context.newPage();
     await popup.addInitScript((id) => { chrome.tabs.query = async () => [{ id, url: location.href }]; }, tabId);
-    await popup.setViewportSize({ width: 372, height: 600 });
+    await popup.setViewportSize({ width: 432, height: 600 });
     await popup.goto(`chrome-extension://${extId}/popup.html`);
     await popup.waitForFunction(() => !document.querySelector('#actionButton').disabled);
     await popup.waitForTimeout(400);

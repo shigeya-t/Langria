@@ -1,4 +1,4 @@
-import { configs, translationModes, targetLanguages, customTarget, targetLanguageName, loadSettings, modelFor, requestUnlock, unlockVault, missingKeyMessage, contentScripts } from './lib/providers.js';
+import { configs, translationModes, targetLanguages, customTarget, targetLanguageName, loadSettings, modelFor, isConfigured, requestUnlock, unlockVault, missingKeyMessage, contentScripts } from './lib/providers.js';
 
 const $ = (selector) => document.querySelector(selector);
 const t = (key, params) => LangriaI18n.t(key, params);
@@ -23,19 +23,19 @@ function renderProvider(settings) {
     button.setAttribute('aria-selected', active);
   });
   $('#modelLabel').textContent = modelFor(settings);
-  const hasKey = Boolean(settings.apiKeys?.[settings.provider]);
   // A passphrase can be typed right here; a passkey needs the unlock window
   // because Chrome closes the popup when it shows its passkey dialog.
   const passphrase = settings.locked && settings.lockMethod === 'passphrase';
   $('#unlockPassphrase').hidden = !passphrase;
   // No key for any service yet: the guide says where to get one, in place of
-  // the missing-key warning. Locked keys do not count as missing.
-  const setup = !settings.locked && !Object.values(settings.apiKeys || {}).some(Boolean);
+  // the missing-key warning. Locked keys do not count as missing, and an
+  // OpenAI-compatible API may need none.
+  const setup = !settings.locked && settings.provider !== 'compatible' && !settings.compatibleUrl && !Object.values(settings.apiKeys || {}).some(Boolean);
   $('#setupGuide').hidden = !setup;
   if (setup && (!pageState || pageState.status === 'idle')) showStatus('');
   else if (passphrase) showStatus(t('popup.lockedPassphrase'), 'warn');
   else if (settings.locked) showStatus(t('popup.lockedPasskey'), 'warn');
-  else if (!hasKey) showStatus(missingKeyMessage(settings), 'warn');
+  else if (!isConfigured(settings)) showStatus(missingKeyMessage(settings), 'warn');
   else if (!pageState || pageState.status === 'idle') showStatus('');
 }
 
@@ -111,7 +111,7 @@ async function retranslate() {
   if (!target || (target === pageState.target && settings.mode === pageState.mode) || settings.locked) return;
   // Restoring first would throw away the translation on screen for a request
   // that is bound to fail.
-  if (!settings.apiKeys?.[settings.provider]) { showStatus(missingKeyMessage(settings), 'warn'); return; }
+  if (!isConfigured(settings)) { showStatus(missingKeyMessage(settings), 'warn'); return; }
   try {
     await chrome.tabs.sendMessage(tabId, { type: 'restorePage' });
     renderPage(await chrome.tabs.sendMessage(tabId, { type: 'translatePage' }));
@@ -205,7 +205,7 @@ async function init() {
         $('#unlockPassphrase').hidden = true;
       }
       if (current.locked) { await requestUnlock(tabId, { type: 'translatePage' }); window.close(); return; }
-      if (!current.apiKeys?.[current.provider]) { chrome.runtime.openOptionsPage(); return; }
+      if (!isConfigured(current)) { chrome.runtime.openOptionsPage(); return; }
       // The content script drives the translation, so the popup can close once it
       // has the request. Closing before the reply can drop the message while
       // Chrome is still opening the channel to the tab.
