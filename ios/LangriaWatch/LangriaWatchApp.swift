@@ -74,7 +74,7 @@ struct WatchView: View {
         }
         if let notice = model.notice { Text(notice).font(.footnote).foregroundStyle(.secondary) }
       } footer: {
-        Text("\(model.provider.name) · \(model.model)")
+        Text("\(model.provider.title(model.t)) · \(model.model)")
       }
     case .failure(let message):
       Section {

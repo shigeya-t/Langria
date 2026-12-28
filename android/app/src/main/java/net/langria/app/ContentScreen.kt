@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -47,6 +48,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -200,6 +202,7 @@ fun ContentScreen(model: AppModel, ads: Ads, onOpenSettings: () -> Unit) {
 
 @Composable
 private fun ProviderPicker(model: AppModel) {
+  val shared = model.shared
   SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
     Provider.entries.forEachIndexed { index, provider ->
       SegmentedButton(
@@ -207,8 +210,16 @@ private fun ProviderPicker(model: AppModel) {
         onClick = { model.pickProvider(provider) },
         shape = SegmentedButtonDefaults.itemShape(index, Provider.entries.size),
         icon = {},
+        contentPadding = PaddingValues(horizontal = 4.dp),
       ) {
-        Text("${provider.orb} ${provider.title}", maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Four names share the width of a phone; larger system fonts shrink to fit.
+        Text(
+          "${provider.orb} ${provider.shortTitle(shared::t)}",
+          style = MaterialTheme.typography.labelMedium,
+          autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize),
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
       }
     }
   }
@@ -415,7 +426,7 @@ private fun OutputPane(model: AppModel, modifier: Modifier, onOpenSettings: () -
         color = MaterialTheme.colorScheme.primary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = "${shared.t("web.modelOf", "name" to model.provider.title)}: ${model.currentModel}" },
+        modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = "${shared.t("web.modelOf", "name" to model.provider.title(shared::t))}: ${model.currentModel}" },
       )
     },
     content = {
@@ -435,6 +446,10 @@ private fun OutputPane(model: AppModel, modifier: Modifier, onOpenSettings: () -
               Text(shared.t("web.empty"), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
           }
+          Pane.NoSettings -> Column(scrolling, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(shared.t("web.compatibleSetup"))
+            OutlinedButton(onClick = onOpenSettings) { Text(shared.t("web.openSettings")) }
+          }
           Pane.Translating -> CircularProgressIndicator(Modifier.align(Alignment.Center).size(32.dp))
           is Pane.Waiting -> {
             // Counts down the wait; once it is over, the text is being sent again.
@@ -442,7 +457,7 @@ private fun OutputPane(model: AppModel, modifier: Modifier, onOpenSettings: () -
             LaunchedEffect(pane) { while (now < pane.until) { delay(1000); now = System.currentTimeMillis() } }
             val seconds = ((pane.until - now + 999) / 1000).toInt()
             if (seconds > 0) {
-              val params = arrayOf("name" to pane.provider.title, "limit" to pane.perMinute?.toString().orEmpty(), "seconds" to seconds.toString())
+              val params = arrayOf("name" to pane.provider.title(shared::t), "limit" to pane.perMinute?.toString().orEmpty(), "seconds" to seconds.toString())
               Text(shared.t(if (pane.perMinute == null) "limit.wait" else "limit.waitCount", *params), scrolling, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else CircularProgressIndicator(Modifier.align(Alignment.Center).size(32.dp))
           }
@@ -502,7 +517,7 @@ private fun SetupGuide(model: AppModel, modifier: Modifier, onOpenSettings: () -
     }
     // Side by side, or one above the other when the labels are long.
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-      OutlinedButton(onClick = { uri.openUri(Provider.GEMINI.keysUrl) }) { Text(shared.t("setup.getKey")) }
+      OutlinedButton(onClick = { Provider.GEMINI.keysUrl?.let(uri::openUri) }) { Text(shared.t("setup.getKey")) }
       // The guide is about Gemini, so the settings open on it.
       Button(onClick = { model.pickProvider(Provider.GEMINI); onOpenSettings() }) { Text(shared.t("setup.enterKey")) }
     }

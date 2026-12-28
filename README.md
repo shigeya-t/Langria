@@ -106,7 +106,7 @@ Then open `http://localhost:8080`. The server listens on port 8080 inside the co
 
 ### OpenAI-compatible API
 
-Choose "Compatible" (the ⇄ button) to translate with any server that offers the OpenAI Chat Completions API, such as OpenRouter, Groq, DeepSeek, or a model running on your computer with Ollama or LM Studio. This is in the web app and the Chrome extension (not the mobile apps).
+Choose "Compatible" (the ⇄ button) to translate with any server that offers the OpenAI Chat Completions API, such as OpenRouter, Groq, DeepSeek, or a model running on your computer with Ollama or LM Studio. This works in the web app, the Chrome extension, the iOS app and the Android app.
 
 1. In Settings, enter the **base URL**, usually the address that ends in `/v1` (for example `https://openrouter.ai/api/v1`, or `http://localhost:11434/v1` for Ollama). Requests are sent to `<base URL>/chat/completions`; a URL that already ends in `/chat/completions` works too.
 2. Enter the **API key** if the server needs one (it is sent as `Authorization: Bearer …`; leave it blank for a local server), and the **model name** (there is no default).
@@ -114,6 +114,7 @@ Choose "Compatible" (the ⇄ button) to translate with any server that offers th
 
 - The base URL must be https, except for this computer (`http://localhost` or `http://127.0.0.1`).
 - **Web app**: the browser calls the server directly, so the server must allow requests from the page's origin (CORS). For Ollama, set `OLLAMA_ORIGINS` to the origin (for example `OLLAMA_ORIGINS=https://langria.net` or `http://localhost:8000`) before starting it. LM Studio has an "Enable CORS" option in its server settings.
+- **iOS and Android apps**: only `https://` addresses work, so Ollama on a computer at home needs an HTTPS address (`http://` and `localhost` are not accepted). The server needs no CORS settings. The apps wait up to 4 minutes for a reply. It also works in the Apple Watch app and the share sheet.
 - **Extension**: once you allow access to the server, it needs no CORS settings. Ollama, however, refuses requests from origins it does not know (HTTP 403), so add the extension's origin to `OLLAMA_ORIGINS` (`chrome-extension://nkoehfnflmidmigojnlfldmmgjnnkmoa` for the store version; a copy loaded from the repository has another ID, and the error message shows the right value). It waits up to 4 minutes for a reply.
 - When a request fails in the web app, the translation pane says whether the server answered but refused the page (CORS; the message shows the origin to allow) or could not be reached. A page opened as a file (`file://`) is refused by most servers, so serve the folder and open it from `http://localhost`.
 - Chrome may ask for permission when a page on the internet (such as `langria.net/app/`) connects to a server on this computer (local network access).
@@ -180,7 +181,7 @@ The extension extracts the page's text element by element and sends only the par
 
 The `ios/` folder contains a SwiftUI app for iPhone and iPad (iOS 17 or later) with the same features as the web app, plus translating text from photos. It is available free on the [App Store](https://apps.apple.com/app/id6828902876).
 
-- Same as the web app: switching between ChatGPT / Claude / Gemini, target language (including “Other”), translation modes, automatic translation a moment after typing, the swap button, copying, reading aloud, the English / Japanese UI (follows the device unless chosen in Settings) and light / dark appearance
+- Same as the web app: switching between ChatGPT / Claude / Gemini / an [OpenAI-compatible API](#openai-compatible-api) (`https://` only), target language (including “Other”), translation modes, automatic translation a moment after typing, the swap button, copying, reading aloud, the English / Japanese UI (follows the device unless chosen in Settings) and light / dark appearance
 - When a translation fails, **Translate again** sends it again (for network errors, timeouts and rate limits); an invalid key or model shows **Open settings** instead
 - **First-run guide**: until an API key is saved, the translation pane shows three steps: where to get a free Gemini API key (a link to Google AI Studio) and where to enter it. The settings also link to each service’s API key page
 - **Rating**: **Rate Langria** in the settings opens the store page. The iOS app may also ask for the system’s rating prompt after a translation on your 3rd, 10th and 30th day of use (iOS decides whether to show it)
@@ -209,7 +210,7 @@ To publish on the App Store, `scripts/archive-ios.sh --upload` archives a Releas
 
 The `android/` folder contains a Jetpack Compose app for Android phones and tablets (Android 11 or later) with the same features as the iOS app, except the watch app.
 
-- Same as the iOS app: switching between ChatGPT / Claude / Gemini, target language (including “Other”), translation modes, automatic translation a moment after typing, the swap button, copying, translating text in photos (camera or the system photo picker), voice input with the language you speak (**Auto** works as on iOS) and reading aloud, the English / Japanese UI and light / dark appearance. On tablets and wide windows the panes sit side by side. The panes share the screen and long text scrolls inside each one, so what you type and its translation stay in view together, also with the keyboard open
+- Same as the iOS app: switching between ChatGPT / Claude / Gemini / an [OpenAI-compatible API](#openai-compatible-api) (`https://` only), target language (including “Other”), translation modes, automatic translation a moment after typing, the swap button, copying, translating text in photos (camera or the system photo picker), voice input with the language you speak (**Auto** works as on iOS) and reading aloud, the English / Japanese UI and light / dark appearance. On tablets and wide windows the panes sit side by side. The panes share the screen and long text scrolls inside each one, so what you type and its translation stay in view together, also with the keyboard open
 - When a translation fails, **Translate again** sends it again (for network errors, timeouts and rate limits); an invalid key or model shows **Open settings** instead
 - **First-run guide**: until an API key is saved, the translation pane shows three steps: where to get a free Gemini API key (a link to Google AI Studio) and where to enter it. The settings also link to each service’s API key page
 - **Rating**: **Rate Langria** in the settings opens the store page. The iOS app may also ask for the system’s rating prompt after a translation on your 3rd, 10th and 30th day of use (iOS decides whether to show it)

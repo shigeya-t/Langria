@@ -40,14 +40,16 @@ App Store Connect の各欄に貼り付けるテキストと、質問への回�
 
 ### このバージョンの最新情報（4000）
 
-#### 1.4.2
+#### 1.5
 
 ```text
 英語:
+- You can now translate with any service that offers an OpenAI-compatible API: choose "Compatible" in the settings and enter its base URL (https) and model name. It works in the share sheet and on Apple Watch too
 - Fixed Claude sometimes leaving some paragraphs of a long text untranslated
 - A language typed under "Other" is now settled on one language name reliably with more AI models
 
 日本語:
+- OpenAI互換API に対応したサービスで翻訳できるようにしました。設定で「互換API」を選び、ベース URL（https）とモデル名を入力します。共有シートと Apple Watch でも使えます
 - Claude で長い文章を翻訳すると、一部の段落が原文のまま残ることがある問題を直しました
 - 「その他」で入力した翻訳先の言語名を1つに決める処理が、より多くの AI モデルで確実に働くようにしました
 ```
@@ -197,6 +199,7 @@ TRANSLATE ANYTHING
 
 FEATURES
 • Switch between ChatGPT, Claude and Gemini, and set the model for each.
+• Or use any service with an OpenAI-compatible API: enter its base URL (https) and a model name.
 • Translate into English, Japanese, Chinese, Korean, Spanish, French, German and many more — or type any language under "Other".
 • Five translation modes: Faithful, Natural, Business, Casual & social, Technical.
 • On iPad and wide screens, the original and the translation sit side by side.
@@ -209,7 +212,7 @@ PRIVACY
 • The app shows a banner ad from Google AdMob at the end of the page. The text you translate is never used for ads.
 
 REQUIREMENTS
-An API key for at least one of OpenAI, Anthropic or Google Gemini (Google AI Studio). API usage is billed by each service according to its pricing; Gemini offers a free tier.
+An API key for at least one of OpenAI, Anthropic or Google Gemini (Google AI Studio), or an OpenAI-compatible API. API usage is billed by each service according to its pricing; Gemini offers a free tier.
 
 Langria is an independent project and is not affiliated with or endorsed by OpenAI, Anthropic or Google.
 ```
@@ -231,6 +234,7 @@ Langria は、入力した文章・話した言葉・写真の文字を、選ん
 
 主な機能
 ・ChatGPT / Claude / Gemini を切り替えられます。モデルもサービスごとに設定できます。
+・OpenAI互換API のサービスも、ベース URL（https）とモデル名を入力して使えます。
 ・英語・日本語・中国語・韓国語・スペイン語・フランス語・ドイツ語など多数の言語に翻訳できます。一覧にない言語も「その他」で指定できます。
 ・翻訳モードは5種類（原文に忠実 / ネイティブらしい自然な訳 / ビジネス文書向け / 会話・SNS向け / 技術文書向け）。
 ・iPad や横に広い画面では、原文と訳文を横に並べて表示します。
@@ -243,7 +247,7 @@ Langria は、入力した文章・話した言葉・写真の文字を、選ん
 ・ページの最後に Google AdMob のバナー広告を表示します。翻訳する文章を広告に使うことはありません。
 
 必要なもの
-OpenAI・Anthropic・Google Gemini（Google AI Studio）のいずれかのAPIキー。APIの利用料金は各サービスの料金体系に従って請求されます（Gemini には無料枠があります）。
+OpenAI・Anthropic・Google Gemini（Google AI Studio）のいずれかのAPIキー、または OpenAI互換API。APIの利用料金は各サービスの料金体系に従って請求されます（Gemini には無料枠があります）。
 
 Langria は個人による独立したプロジェクトであり、OpenAI・Anthropic・Google とは提携しておらず、これらの企業による承認を受けたものではありません。
 ```
@@ -266,7 +270,7 @@ Langria は個人による独立したプロジェクトであり、OpenAI・Ant
 
 申告しないもの（理由）:
 
-- **翻訳する文章・写真から読んだ文字**: 利用者が自分のAPIキーで選んだAIサービスへ、翻訳のためにその場で送るだけで、開発者や開発者の提携先は受け取りません。
+- **翻訳する文章・写真から読んだ文字**: 利用者が自分のAPIキーで選んだAIサービス（OpenAI互換API では利用者が入力したサーバー）へ、翻訳のためにその場で送るだけで、開発者や開発者の提携先は受け取りません。
 - **写真・音声**: 写真は端末の中で読み、送りません。音声認識を Apple に送る場合は Apple の処理で、アプリは保存しません。
 - **APIキー・設定**: 端末（と、オンにした場合はペアの Apple Watch）の中にだけ保存します。
 
@@ -325,6 +329,8 @@ To test:
 Ads: a Google AdMob banner is shown at the end of the page. On first launch the app shows Google's consent form where required by law (EEA/UK), then the App Tracking Transparency prompt. Declining tracking does not limit any feature.
 
 Langria is not affiliated with OpenAI, Anthropic or Google; their names are used only to say which services the app can call.
+
+New in 1.5: Settings → "Compatible" lets the user enter the base URL (https only), model and optional API key of a server with the OpenAI Chat Completions API. It is not needed to test the app.
 ```
 
 ```text
@@ -332,4 +338,5 @@ Langria is not affiliated with OpenAI, Anthropic or Google; their names are used
 Langria は、利用者が選んだAIサービス（OpenAI・Anthropic・Google Gemini）を利用者自身のAPIキーで呼び出す翻訳アプリです。アカウントも独自のサーバーもありません。
 試し方: 設定でサービスを Gemini にし、上のキーを貼り付けて、上の欄に文章を入れる。カメラ・写真の文字は端末の中で読み取る。Apple Watch は設定の「Apple Watch で使う」をオンにする。
 広告: ページの最後に AdMob のバナー。初回起動時に、必要な地域では Google の同意フォーム、続いて ATT のダイアログを出す。拒否しても機能は制限しない。
+1.5 の新機能: 設定の「互換API」で、OpenAI の Chat Completions API に対応したサーバーのベース URL（https のみ）・モデル・任意のAPIキーを入力できる。審査には不要。
 ```

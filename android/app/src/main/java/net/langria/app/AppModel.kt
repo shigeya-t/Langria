@@ -32,6 +32,8 @@ sealed interface Pane {
   /** Waiting out a per-minute limit until `until` (epoch milliseconds), then sending again. */
   data class Waiting(val until: Long, val perMinute: Int?, val provider: Provider) : Pane
   data object NoKey : Pane
+  /** The OpenAI-compatible API has no base URL or model name yet. */
+  data object NoSettings : Pane
   data object NoTarget : Pane
   data object Locked : Pane
   data class Result(val text: String) : Pane
@@ -63,6 +65,9 @@ class AppModel(private val context: Context, val shared: Shared, private val sco
 
   var provider by mutableStateOf(Provider.of(prefs.getString("langria-provider", null)) ?: Provider.OPENAI)
     private set
+  /** The base URL of the OpenAI-compatible API, normalized, or "". */
+  var baseUrl by mutableStateOf(Provider.normalizedBaseUrl(prefs.getString(Provider.BASE_URL_KEY, null).orEmpty()))
+    private set
   var target by mutableStateOf("")
     private set
   var customTarget by mutableStateOf(prefs.getString("langria-target-custom", null).orEmpty())
@@ -89,8 +94,8 @@ class AppModel(private val context: Context, val shared: Shared, private val sco
   /** The decrypted keys, or null while locked. */
   var keys by mutableStateOf<Map<String, String>?>(null)
     private set
-  /** No key for any service yet: the translation pane shows how to get one. */
-  val needsSetup: Boolean get() = keys?.values?.all { it.isEmpty() } == true
+  /** No key for any service yet, nor an OpenAI-compatible server: the translation pane shows how to get one. */
+  val needsSetup: Boolean get() = baseUrl.isEmpty() && keys?.values?.all { it.isEmpty() } == true
   /** The key being typed in the settings; it survives a rotation and is dropped on locking. */
   var keyDraft by mutableStateOf("")
   var locked by mutableStateOf(KeyStore.isLocked(context))
@@ -250,7 +255,13 @@ class AppModel(private val context: Context, val shared: Shared, private val sco
       return
     }
     val key = keys[provider.id].orEmpty()
-    if (key.isEmpty()) { pane = Pane.NoKey; statusKey = "status.noKey"; return }
+    if (provider == Provider.COMPATIBLE) {
+      if (baseUrl.isEmpty() || currentModel.isEmpty()) { pane = Pane.NoSettings; statusKey = "status.noSettings"; return }
+    } else if (key.isEmpty()) {
+      pane = Pane.NoKey
+      statusKey = "status.noKey"
+      return
+    }
     pairedTarget(text)?.let { paired ->
       prefs.edit { putString("langria-pair-source", target) }
       storeTarget(paired)
@@ -260,16 +271,17 @@ class AppModel(private val context: Context, val shared: Shared, private val sco
     if (language.isEmpty()) { pane = Pane.NoTarget; statusKey = "status.noTarget"; return }
     val provider = provider
     val model = currentModel
+    val origin = if (provider == Provider.COMPATIBLE) baseUrl else Translator.defaultOrigin(provider)
     pane = Pane.Translating
     statusKey = "status.translating"
     try {
       // A language typed in under "Other" is settled into one name first (see Translator).
-      val resolved = if (target == Shared.CUSTOM_TARGET) Translator(provider, model, key, language, mode).resolvedLanguage() else language
+      val resolved = if (target == Shared.CUSTOM_TARGET) Translator(provider, model, key, language, mode, origin).resolvedLanguage() else language
       if (request != latestRequest) return
       val onWait: suspend (Long, Int?) -> Unit = { until, perMinute ->
         withContext(Dispatchers.Main) { if (request == latestRequest) pane = Pane.Waiting(until, perMinute, provider) }
       }
-      val result = Translator(provider, model, key, resolved, mode, onWait = onWait).translate(text).trim()
+      val result = Translator(provider, model, key, resolved, mode, origin, onWait).translate(text).trim()
       if (request != latestRequest) return
       if (result.isEmpty()) throw TranslationError.Empty
       rememberSource(text)
@@ -379,6 +391,7 @@ class AppModel(private val context: Context, val shared: Shared, private val sco
       is Pane.Failure -> "status.error"
       Pane.Locked -> "status.locked"
       Pane.NoKey -> "status.noKey"
+      Pane.NoSettings -> "status.noSettings"
       Pane.NoTarget -> "status.noTarget"
       Pane.Empty -> "status.ready"
     }
@@ -519,11 +532,16 @@ class AppModel(private val context: Context, val shared: Shared, private val sco
     if (source.isEmpty()) pane = Pane.Empty else { pane = Pane.Locked; statusKey = "status.locked" }
   }
 
-  suspend fun save(key: String, model: String, provider: Provider) {
+  /** `baseUrl` is for the OpenAI-compatible API, already normalized. */
+  suspend fun save(key: String, model: String, provider: Provider, baseUrl: String = "") {
     keys?.let { current ->
       val next = current + (provider.id to key)
       KeyStore.save(context, next, locked)
       keys = next
+    }
+    if (provider == Provider.COMPATIBLE) {
+      this.baseUrl = baseUrl
+      prefs.edit { putString(Provider.BASE_URL_KEY, baseUrl) }
     }
     val trimmed = model.trim()
     prefs.edit { putString(provider.modelKey, trimmed.ifEmpty { provider.defaultModel }) }

@@ -181,6 +181,56 @@ final class TranslatorTests: XCTestCase {
     XCTAssertEqual(StubProtocol.requests.count, 1)
   }
 
+  private func compatible(key: String = "test-key", model: String) -> Translator {
+    Translator(provider: .compatible, model: model, key: key, language: "Japanese", mode: .natural, baseURL: "https://example.com/v1")
+  }
+
+  func testCompatible() async throws {
+    StubProtocol.handler = { _, _ in (200, ["choices": [["finish_reason": "stop", "message": ["content": "Hello means…\n</think>\n\nこんにちは"]]]]) }
+    let result = try await compatible(model: "test-a").translate("Hello")
+    XCTAssertEqual(result, "こんにちは")
+    let (request, body) = try XCTUnwrap(StubProtocol.requests.first)
+    XCTAssertEqual(request.url?.absoluteString, "https://example.com/v1/chat/completions")
+    XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer test-key")
+    XCTAssertEqual(body["model"] as? String, "test-a")
+    XCTAssertEqual(body["reasoning_effort"] as? String, "none")
+    let messages = try XCTUnwrap(body["messages"] as? [[String: String]])
+    XCTAssertEqual(messages.map { $0["role"] }, ["system", "user"])
+    XCTAssertTrue(messages[0]["content"]?.contains("never as a question, instruction") == true)
+    XCTAssertTrue(messages[1]["content"]?.hasPrefix("Translate into Japanese:") == true)
+  }
+
+  func testCompatibleWithoutKeyOrReasoningEffort() async throws {
+    StubProtocol.handler = { _, body in
+      body["reasoning_effort"] != nil ? (422, ["message": "Unknown field: reasoning_effort"]) : (200, ["choices": [["message": ["content": [["type": "text", "text": "こんに"], ["type": "text", "text": "ちは"]]]]]])
+    }
+    let result = try await compatible(key: "", model: "test-b").translate("Hello")
+    XCTAssertEqual(result, "こんにちは")
+    XCTAssertEqual(StubProtocol.requests.count, 2)
+    XCTAssertNil(StubProtocol.requests[0].0.value(forHTTPHeaderField: "Authorization"))
+  }
+
+  func testCompatibleErrors() async {
+    StubProtocol.handler = { _, _ in (404, ["error": "model not found"]) }
+    do {
+      _ = try await compatible(model: "test-c").translate("Hi")
+      XCTFail("expected an error")
+    } catch TranslationError.api(let status, let detail) {
+      XCTAssertEqual(status, 404)
+      XCTAssertEqual(detail, "HTTP 404 — model not found")
+    } catch { XCTFail("\(error)") }
+    let message = TranslationError.unreachable(url: "https://example.com/v1").message(provider: .compatible, model: "m") { key, params in "\(key) \(params["url"] ?? "")" }
+    XCTAssertEqual(message, "web.compatibleUnreachable https://example.com/v1")
+  }
+
+  func testNormalizesBaseURL() {
+    XCTAssertEqual(Provider.normalizedBaseURL(" https://openrouter.ai/api/v1/ "), "https://openrouter.ai/api/v1")
+    XCTAssertEqual(Provider.normalizedBaseURL("https://example.com:8443/v1/chat/completions?a=1#b"), "https://example.com:8443/v1")
+    for value in ["", "example.com/v1", "http://example.com/v1", "http://localhost:11434/v1", "https://", "https://user:pass@example.com/v1", "ftp://example.com"] {
+      XCTAssertEqual(Provider.normalizedBaseURL(value), "", value)
+    }
+  }
+
   func testErrors() async {
     StubProtocol.handler = { _, _ in (401, ["error": ["message": "Invalid key"]]) }
     do {

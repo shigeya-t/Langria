@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -67,6 +69,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,11 +84,14 @@ fun SettingsScreen(model: AppModel, holder: AppHolder, onClose: () -> Unit) {
   // Kept in the model rather than the saved state, which is written out unencrypted.
   var key by model::keyDraft
   var modelName by rememberSaveable { mutableStateOf("") }
+  var baseUrl by rememberSaveable { mutableStateOf("") }
+  var baseUrlError by remember { mutableStateOf(false) }
   var showKey by rememberSaveable { mutableStateOf(false) }
   var error by remember { mutableStateOf("") }
   // The key and model as stored, to tell whether the fields were changed.
   var savedKey by remember { mutableStateOf("") }
   var savedModel by remember { mutableStateOf("") }
+  var savedBaseUrl by remember { mutableStateOf("") }
   var justSaved by remember { mutableStateOf(false) }
   // Set while asking whether to drop unsaved changes: the provider to switch
   // to, or one holding null when closing the settings.
@@ -97,8 +103,11 @@ fun SettingsScreen(model: AppModel, holder: AppHolder, onClose: () -> Unit) {
   fun fill() {
     savedKey = model.keys?.get(editing.id).orEmpty()
     savedModel = model.model(editing)
+    savedBaseUrl = model.baseUrl
     key = savedKey
     modelName = savedModel
+    baseUrl = savedBaseUrl
+    baseUrlError = false
     error = ""
   }
 
@@ -107,6 +116,7 @@ fun SettingsScreen(model: AppModel, holder: AppHolder, onClose: () -> Unit) {
     if (filledFor == now) {
       savedKey = model.keys?.get(editing.id).orEmpty()
       savedModel = model.model(editing)
+      savedBaseUrl = model.baseUrl
     } else {
       fill()
       filledFor = now
@@ -116,16 +126,22 @@ fun SettingsScreen(model: AppModel, holder: AppHolder, onClose: () -> Unit) {
   val trimmedKey = key.trim()
   // A blank model field means the default model, as when saving.
   val effectiveModel = modelName.trim().ifEmpty { editing.defaultModel }
-  val hasChanges = (model.keys != null && trimmedKey != savedKey) || effectiveModel != savedModel
+  val hasChanges = (model.keys != null && trimmedKey != savedKey) || effectiveModel != savedModel ||
+    (editing == Provider.COMPATIBLE && baseUrl.trim() != savedBaseUrl)
+  val title = editing.title(shared::t)
 
-  suspend fun save(): Boolean = try {
-    model.save(trimmedKey, modelName, editing)
-    fill()
-    justSaved = true
-    true
-  } catch (failure: Exception) {
-    error = model.describe(failure)
-    false
+  suspend fun save(): Boolean {
+    val address = Provider.normalizedBaseUrl(baseUrl)
+    if (editing == Provider.COMPATIBLE && address.isEmpty() && baseUrl.isNotBlank()) { baseUrlError = true; return false }
+    return try {
+      model.save(trimmedKey, modelName, editing, address)
+      fill()
+      justSaved = true
+      true
+    } catch (failure: Exception) {
+      error = model.describe(failure)
+      false
+    }
   }
 
   fun leave(saving: Boolean) {
@@ -158,7 +174,11 @@ fun SettingsScreen(model: AppModel, holder: AppHolder, onClose: () -> Unit) {
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Section("${shared.t("settings.apiKey")} · ${editing.title}", shared.t("android.settingsDescription")) {
+        val compatible = editing == Provider.COMPATIBLE
+        Section(
+          if (compatible) title else "${shared.t("settings.apiKey")} · $title",
+          if (compatible) "${shared.t("ios.baseUrlHint")}\n${shared.t("android.settingsDescription")}" else shared.t("android.settingsDescription"),
+        ) {
           SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             Provider.entries.forEachIndexed { index, provider ->
               SegmentedButton(
@@ -166,15 +186,36 @@ fun SettingsScreen(model: AppModel, holder: AppHolder, onClose: () -> Unit) {
                 onClick = { if (provider != editing) { if (hasChanges) leaving = Leaving(provider) else { editing = provider; justSaved = false } } },
                 shape = SegmentedButtonDefaults.itemShape(index, Provider.entries.size),
                 icon = {},
-              ) { Text(provider.title, maxLines = 1) }
+                contentPadding = PaddingValues(horizontal = 4.dp),
+              ) {
+                Text(
+                  provider.shortTitle(shared::t),
+                  autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize),
+                  maxLines = 1,
+                )
+              }
             }
+          }
+          if (compatible) {
+            OutlinedTextField(
+              value = baseUrl,
+              onValueChange = { baseUrl = it; baseUrlError = false; justSaved = false },
+              label = { Text(shared.t("web.baseUrl")) },
+              placeholder = { Text("https://example.com/v1") },
+              isError = baseUrlError,
+              supportingText = if (baseUrlError) ({ Text(shared.t("ios.baseUrlInvalid")) }) else null,
+              singleLine = true,
+              textStyle = TextStyle(fontFamily = FontFamily.Monospace),
+              keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+              modifier = Modifier.fillMaxWidth(),
+            )
           }
           OutlinedTextField(
             value = key,
             onValueChange = { key = it; justSaved = false },
             enabled = model.keys != null,
             label = { Text(shared.t("settings.apiKey")) },
-            placeholder = { Text(shared.t(if (model.keys == null) "settings.lockedPlaceholder" else "settings.keyPlaceholder")) },
+            placeholder = { Text(shared.t(if (model.keys == null) "settings.lockedPlaceholder" else if (compatible) "web.compatibleKeyPlaceholder" else "settings.keyPlaceholder")) },
             singleLine = true,
             textStyle = TextStyle(fontFamily = FontFamily.Monospace),
             visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
@@ -182,13 +223,13 @@ fun SettingsScreen(model: AppModel, holder: AppHolder, onClose: () -> Unit) {
             trailingIcon = {
               TextButton(onClick = { showKey = !showKey }, enabled = model.keys != null) { Text(shared.t(if (showKey) "settings.hide" else "settings.show")) }
             },
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "${shared.t("settings.apiKey")} ${editing.title}" },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "${shared.t("settings.apiKey")} $title" },
           )
           OutlinedTextField(
             value = modelName,
             onValueChange = { modelName = it; justSaved = false },
             label = { Text(shared.t("settings.model")) },
-            placeholder = { Text(editing.defaultModel) },
+            placeholder = { Text(if (compatible) shared.t("web.compatibleModelPlaceholder") else editing.defaultModel) },
             singleLine = true,
             textStyle = TextStyle(fontFamily = FontFamily.Monospace),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
@@ -199,11 +240,11 @@ fun SettingsScreen(model: AppModel, holder: AppHolder, onClose: () -> Unit) {
             AnimatedVisibility(justSaved, enter = fadeIn(), exit = fadeOut()) {
               Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Filled.CheckCircle, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                Text(shared.t("web.savedProvider", "name" to editing.title), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(shared.t("web.savedProvider", "name" to title), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
               }
             }
           }
-          TextButton(onClick = { uri.openUri(editing.keysUrl) }) { Text(shared.t("ios.getKey", "name" to editing.title)) }
+          editing.keysUrl?.let { url -> TextButton(onClick = { uri.openUri(url) }) { Text(shared.t("ios.getKey", "name" to title)) } }
         }
 
         Section(shared.t("ios.lockTitle"), shared.t("android.lockNote", "method" to model.lockMethod)) {
@@ -261,7 +302,7 @@ fun SettingsScreen(model: AppModel, holder: AppHolder, onClose: () -> Unit) {
     AlertDialog(
       onDismissRequest = { leaving = null },
       title = { Text(shared.t("ios.unsavedTitle")) },
-      text = { Text(shared.t("ios.unsavedMessage", "name" to editing.title)) },
+      text = { Text(shared.t("ios.unsavedMessage", "name" to title)) },
       confirmButton = {
         Row {
           TextButton(onClick = { leave(saving = false) }) { Text(shared.t("ios.discard"), color = MaterialTheme.colorScheme.error) }

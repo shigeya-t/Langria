@@ -1,13 +1,13 @@
 import Foundation
 import Security
 
-/// The settings the share extension needs (service, model, mode, target, UI
-/// language, appearance, lock). The app keeps them in UserDefaults and copies
+/// The settings the share extension needs (service, model, base URL, mode,
+/// target, UI language, appearance, lock). The app keeps them in UserDefaults and copies
 /// them into a keychain item in the access group it shares with the extension
 /// (the same group as the API keys), so no App Group is needed and the app's
 /// own storage stays as it was. Nothing here is secret.
 enum ShareSettings {
-  static let names = ["langria-provider", "langria-mode", "langria-target", "langria-target-custom", "langria-ui-language", "langria-theme", "langria-lock"] + Provider.allCases.map(\.modelKey)
+  static let names = ["langria-provider", "langria-mode", "langria-target", "langria-target-custom", "langria-ui-language", "langria-theme", "langria-lock", Provider.baseURLKey] + Provider.allCases.map(\.modelKey)
   private static let service = "net.langria.app.share-settings"
 
   /// "TEAMID.bundle-id": the app's own keychain group, which the extension

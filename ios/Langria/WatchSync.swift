@@ -45,6 +45,7 @@ final class WatchSync: NSObject, ObservableObject, WCSessionDelegate {
       keys: enabled ? keys : nil,
       provider: model.provider.rawValue,
       models: Dictionary(uniqueKeysWithValues: Provider.allCases.map { ($0.rawValue, model.model(for: $0)) }),
+      baseURL: model.baseURL,
       mode: model.mode.rawValue,
       target: model.targetLanguage,
       targets: shared.targets,

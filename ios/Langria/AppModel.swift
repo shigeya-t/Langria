@@ -5,6 +5,8 @@ import UIKit
 /// text so that switching the UI language redraws them.
 enum Pane {
   case empty, translating, noKey, noTarget, locked
+  /// The OpenAI-compatible API has no base URL or model name yet.
+  case noSettings
   /// Waiting out a per-minute limit until `until`, then sending again.
   case waiting(until: Date, perMinute: Int?, provider: Provider)
   case result(String)
@@ -20,6 +22,8 @@ final class AppModel: ObservableObject {
   let shared: Shared
 
   @Published var provider: Provider { didSet { defaults.set(provider.rawValue, forKey: "langria-provider"); textChanged() } }
+  /// The base URL of the OpenAI-compatible API, normalized, or "".
+  @Published private(set) var baseURL: String
   @Published private(set) var target: String
   @Published var customTarget: String { didSet { defaults.set(customTarget.trimmingCharacters(in: .whitespaces), forKey: "langria-target-custom"); if target == Shared.customTarget { textChanged() } } }
   @Published var mode: TranslationMode { didSet { defaults.set(mode.rawValue, forKey: "langria-mode"); textChanged() } }
@@ -59,6 +63,7 @@ final class AppModel: ObservableObject {
     provider = Provider(rawValue: defaults.string(forKey: "langria-provider") ?? "") ?? .openai
     mode = TranslationMode(rawValue: defaults.string(forKey: "langria-mode") ?? "") ?? .faithful
     customTarget = defaults.string(forKey: "langria-target-custom") ?? ""
+    baseURL = Provider.normalizedBaseURL(defaults.string(forKey: Provider.baseURLKey) ?? "")
     // Until a target is chosen it follows the UI language.
     let stored = defaults.string(forKey: "langria-target") ?? ""
     target = stored == Shared.customTarget || shared.targets.contains(stored) ? stored : shared.defaultTarget
@@ -160,7 +165,13 @@ final class AppModel: ObservableObject {
       return
     }
     let key = keys[provider.rawValue] ?? ""
-    guard !key.isEmpty else { pane = .noKey; statusKey = "status.noKey"; return }
+    if provider == .compatible {
+      guard !baseURL.isEmpty, !currentModel.isEmpty else { pane = .noSettings; statusKey = "status.noSettings"; return }
+    } else if key.isEmpty {
+      pane = .noKey
+      statusKey = "status.noKey"
+      return
+    }
     if let paired = pairedTarget(text) {
       defaults.set(target, forKey: "langria-pair-source")
       setTarget(paired)
@@ -168,13 +179,13 @@ final class AppModel: ObservableObject {
     }
     let language = targetLanguage
     guard !language.isEmpty else { pane = .noTarget; statusKey = "status.noTarget"; return }
-    let provider = provider, model = currentModel
+    let provider = provider, model = currentModel, baseURL = baseURL
     pane = .translating
     statusKey = "status.translating"
     do {
-      var translator = Translator(provider: provider, model: model, key: key, language: language, mode: mode)
+      var translator = Translator(provider: provider, model: model, key: key, language: language, mode: mode, baseURL: baseURL)
       if target == Shared.customTarget {
-        translator = Translator(provider: provider, model: model, key: key, language: await translator.resolvedLanguage(), mode: mode)
+        translator = Translator(provider: provider, model: model, key: key, language: await translator.resolvedLanguage(), mode: mode, baseURL: baseURL)
         guard request == latestRequest else { return }
       }
       translator.onWait = { [weak self] until, perMinute in
@@ -333,6 +344,7 @@ final class AppModel: ObservableObject {
     case .failure: "status.error"
     case .locked: "status.locked"
     case .noKey: "status.noKey"
+    case .noSettings: "status.noSettings"
     case .noTarget: "status.noTarget"
     case .empty: "status.ready"
     }
@@ -374,8 +386,8 @@ final class AppModel: ObservableObject {
 
   // MARK: Keys
 
-  /// No key for any service yet: the translation pane shows how to get one.
-  var needsSetup: Bool { keys.map { $0.values.allSatisfy(\.isEmpty) } ?? false }
+  /// No key for any service yet, nor an OpenAI-compatible server: the translation pane shows how to get one.
+  var needsSetup: Bool { baseURL.isEmpty && keys.map { $0.values.allSatisfy(\.isEmpty) } ?? false }
 
   var lockMethod: String { KeyStore.biometryName ?? shared.t("ios.passcode") }
 
@@ -411,7 +423,8 @@ final class AppModel: ObservableObject {
     if case .result = pane {} else if source.isEmpty { pane = .empty } else { pane = .locked; statusKey = "status.locked" }
   }
 
-  func save(key: String, model: String, for provider: Provider) throws {
+  /// `baseURL` is for the OpenAI-compatible API, already normalized.
+  func save(key: String, model: String, baseURL: String = "", for provider: Provider) throws {
     if let keys {
       var next = keys
       next[provider.rawValue] = key
@@ -423,6 +436,10 @@ final class AppModel: ObservableObject {
         throw error
       }
       self.keys = next
+    }
+    if provider == .compatible {
+      self.baseURL = baseURL
+      defaults.set(baseURL, forKey: Provider.baseURLKey)
     }
     let trimmed = model.trimmingCharacters(in: .whitespaces)
     defaults.set(trimmed.isEmpty ? provider.defaultModel : trimmed, forKey: provider.modelKey)

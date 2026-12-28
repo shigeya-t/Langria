@@ -20,17 +20,42 @@ import java.util.Locale
 import java.util.Collections
 
 /** `keysUrl` is the page where the service issues API keys. */
-enum class Provider(val title: String, val defaultModel: String, val orb: String, val keysUrl: String) {
+enum class Provider(private val brand: String, val defaultModel: String, val orb: String, val keysUrl: String?) {
   OPENAI("ChatGPT", "gpt-6-luna", "✦", "https://platform.openai.com/api-keys"),
   ANTHROPIC("Claude", "claude-haiku-5-5", "A", "https://console.anthropic.com/settings/keys"),
-  GEMINI("Gemini", "gemini-3.5-flash-lite", "✧", "https://aistudio.google.com/apikey");
+  GEMINI("Gemini", "gemini-3.5-flash-lite", "✧", "https://aistudio.google.com/apikey"),
+  /**
+   * Any server that speaks the Chat Completions API (OpenRouter and the like).
+   * It has no default model, and the key is optional.
+   */
+  COMPATIBLE("OpenAI-compatible API", "", "⇄", null);
 
   /** The name stored in settings and used for the keys, as in the web app. */
   val id: String get() = name.lowercase()
   val modelKey: String get() = "langria-$id-model"
 
+  /** The name in the UI language, for headings and messages; `t` looks up a message. */
+  fun title(t: (String, Map<String, String>) -> String): String = if (this == COMPATIBLE) t("web.compatibleName", emptyMap()) else brand
+  /** The name on the service buttons, where there is little room. */
+  fun shortTitle(t: (String, Map<String, String>) -> String): String = if (this == COMPATIBLE) t("web.compatibleShort", emptyMap()) else brand
+
   companion object {
     fun of(id: String?): Provider? = entries.firstOrNull { it.id == id }
+
+    /** Where the base URL of the OpenAI-compatible API is stored. */
+    const val BASE_URL_KEY = "langria-compatible-url"
+
+    /**
+     * The base URL without a trailing slash or /chat/completions, or "" when it
+     * is not allowed. Same as `normalizeBaseUrl` in app.js, but for https only:
+     * localhost would be the phone itself.
+     */
+    fun normalizedBaseUrl(value: String): String {
+      val url = runCatching { URI(value.trim()) }.getOrNull() ?: return ""
+      if (!url.scheme.equals("https", ignoreCase = true) || url.host.isNullOrEmpty() || url.rawUserInfo != null) return ""
+      val port = if (url.port >= 0) ":${url.port}" else ""
+      return "https://${url.host}$port${url.rawPath.orEmpty()}".trimEnd('/').removeSuffix("/chat/completions")
+    }
   }
 }
 
@@ -60,6 +85,8 @@ sealed class TranslationError : Exception() {
   data object Truncated : TranslationError()
   data object Empty : TranslationError()
   data object Network : TranslationError()
+  /** The OpenAI-compatible server at this base URL could not be reached. */
+  data class Unreachable(val url: String) : TranslationError()
   data object Timeout : TranslationError()
   data class Blocked(val reason: String) : TranslationError()
   data class Unexpected(val detail: String) : TranslationError()
@@ -71,7 +98,7 @@ sealed class TranslationError : Exception() {
     // Another model or service is the way on until the quota resets.
     is DailyLimit, is FreeTier -> Remedy.SETTINGS
     Truncated, is Blocked -> Remedy.NONE
-    Empty, Network, Timeout, is Unexpected -> Remedy.RETRY
+    Empty, Network, is Unreachable, Timeout, is Unexpected -> Remedy.RETRY
   }
 
   enum class Remedy { SETTINGS, RETRY, NONE }
@@ -80,27 +107,28 @@ sealed class TranslationError : Exception() {
   fun message(provider: Provider, model: String, t: (String, Map<String, String>) -> String): String = when (this) {
     is Api -> {
       val summary = when (status) {
-        401, 403 -> t("error.auth", mapOf("name" to provider.title))
+        401, 403 -> t("error.auth", mapOf("name" to provider.title(t)))
         429 -> t("error.rateLimit", emptyMap())
         400, 404 -> t("error.model", mapOf("model" to model))
-        else -> t("error.http", mapOf("name" to provider.title, "status" to status.toString()))
+        else -> t("error.http", mapOf("name" to provider.title(t), "status" to status.toString()))
       }
       "$summary\n\n${t("error.detail", mapOf("detail" to detail.ifEmpty { t("error.noDetail", emptyMap()) }))}"
     }
     is RateLimit -> "${t("error.rateLimit", emptyMap())}\n\n${t("error.detail", mapOf("detail" to detail.ifEmpty { t("error.noDetail", emptyMap()) }))}"
-    is FreeTier -> "${t("error.freeTier", mapOf("name" to provider.title, "model" to model))}\n\n${t("error.detail", mapOf("detail" to detail.ifEmpty { t("error.noDetail", emptyMap()) }))}"
+    is FreeTier -> "${t("error.freeTier", mapOf("name" to provider.title(t), "model" to model))}\n\n${t("error.detail", mapOf("detail" to detail.ifEmpty { t("error.noDetail", emptyMap()) }))}"
     is DailyLimit -> {
       val locale = Locale.forLanguageTag(t("limit.locale", emptyMap()))
       val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMdjmm")
       val reset = java.time.format.DateTimeFormatter.ofPattern(pattern, locale).format(nextPacificMidnight().withZoneSameInstant(ZoneId.systemDefault()))
-      val params = mapOf("name" to provider.title, "model" to model, "limit" to limit?.toString().orEmpty(), "reset" to reset)
+      val params = mapOf("name" to provider.title(t), "model" to model, "limit" to limit?.toString().orEmpty(), "reset" to reset)
       "${t(if (limit == null) "error.dailyLimit" else "error.dailyLimitCount", params)}\n\n${t("error.detail", mapOf("detail" to detail.ifEmpty { t("error.noDetail", emptyMap()) }))}"
     }
     Truncated -> t("error.truncated", emptyMap())
     Empty -> t("error.empty", emptyMap())
-    Network -> t("error.network", mapOf("name" to provider.title))
-    Timeout -> t("error.timeout", mapOf("name" to provider.title))
-    is Blocked -> t("error.blocked", mapOf("name" to provider.title, "reason" to reason))
+    Network -> t("error.network", mapOf("name" to provider.title(t)))
+    is Unreachable -> t("web.compatibleUnreachable", mapOf("url" to url))
+    Timeout -> t("error.timeout", mapOf("name" to provider.title(t)))
+    is Blocked -> t("error.blocked", mapOf("name" to provider.title(t), "reason" to reason))
     is Unexpected -> detail.ifEmpty { t("error.unexpected", emptyMap()) }
   }
 }
@@ -122,7 +150,7 @@ class Translator(
   private val key: String,
   private val language: String,
   private val mode: TranslationMode,
-  /** The API's origin; the tests point it at a local server. */
+  /** The API's origin, or the base URL of the OpenAI-compatible API; the tests point it at a local server. */
   private val origin: String = defaultOrigin(provider),
   /**
    * Called before waiting out a per-minute limit, with when the wait ends
@@ -141,6 +169,8 @@ class Translator(
       Provider.OPENAI -> "https://api.openai.com"
       Provider.ANTHROPIC -> "https://api.anthropic.com"
       Provider.GEMINI -> "https://generativelanguage.googleapis.com"
+      // The user's own; see AppModel.baseUrl.
+      Provider.COMPATIBLE -> ""
     }
   }
 
@@ -162,7 +192,7 @@ class Translator(
     return try {
       send(fast)
     } catch (error: TranslationError.Api) {
-      if (!(fast && error.status == 400 && Regex("reason|think|effort", RegexOption.IGNORE_CASE).containsMatchIn(error.detail))) throw error
+      if (!(fast && error.status in setOf(400, 422) && Regex("reason|think|effort", RegexOption.IGNORE_CASE).containsMatchIn(error.detail))) throw error
       rejectsFastSettings.add(fastSettingsId)
       send(false)
     }
@@ -265,6 +295,8 @@ class Translator(
       Provider.OPENAI -> reasoningEffort != null
       Provider.ANTHROPIC -> true
       Provider.GEMINI -> thinkingConfig != null
+      // It may serve any model, so it is always asked to skip thinking.
+      Provider.COMPATIBLE -> true
     }
 
   /** What is sent: the translation prompt, or another one (see [resolvedLanguage]). */
@@ -326,6 +358,20 @@ class Translator(
         .filter { !it.optBoolean("thought") }
         .joinToString("") { it.optString("text") }
     }
+    Provider.COMPATIBLE -> {
+      // No max_tokens or temperature: servers and models differ in what they accept.
+      // reasoning_effort "none" turns thinking off (Ollama, Groq and others); a
+      // server that rejects it is remembered and called without (see withFastSettings).
+      val messages = JSONArray()
+        .put(JSONObject().put("role", "system").put("content", prompt.system))
+        .put(JSONObject().put("role", "user").put("content", prompt.user))
+      val body = JSONObject().put("model", model).put("stream", false).put("messages", messages)
+      if (fast) body.put("reasoning_effort", "none")
+      val data = post("/chat/completions", if (key.isEmpty()) emptyMap() else mapOf("Authorization" to "Bearer $key"), body)
+      val choice = data.optJSONArray("choices")?.optJSONObject(0)
+      if (choice?.optString("finish_reason") == "length") throw TranslationError.Truncated
+      chatCompletionText(choice?.optJSONObject("message")?.opt("content"))
+    }
   }
 
   private suspend fun post(path: String, headers: Map<String, String>, body: JSONObject): JSONObject = withContext(Dispatchers.IO) {
@@ -335,7 +381,8 @@ class Translator(
     try {
       connection.requestMethod = "POST"
       connection.connectTimeout = 30_000
-      connection.readTimeout = 120_000
+      // An OpenAI-compatible server may be a slow computer of the user's own.
+      connection.readTimeout = if (provider == Provider.COMPATIBLE) 240_000 else 120_000
       connection.doOutput = true
       connection.setRequestProperty("Content-Type", "application/json")
       headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
@@ -345,13 +392,13 @@ class Translator(
       val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
       val json = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
       val error = json.optJSONObject("error")
-      val detail = error?.optString("message").orEmpty()
+      val detail = if (provider == Provider.COMPATIBLE) compatibleDetail(status, json, text) else error?.optString("message").orEmpty()
       if (status == 429) throw rateLimitError(error, detail, connection.getHeaderField("Retry-After"))
       if (status !in 200..299) throw TranslationError.Api(status, detail)
       json
     } catch (error: IOException) {
       ensureActive()
-      throw if (error is SocketTimeoutException) TranslationError.Timeout else TranslationError.Network
+      throw if (error is SocketTimeoutException) TranslationError.Timeout else if (provider == Provider.COMPATIBLE) TranslationError.Unreachable(origin) else TranslationError.Network
     } finally {
       closing?.dispose()
       connection.disconnect()
@@ -377,6 +424,39 @@ private fun rateLimitError(error: JSONObject?, detail: String, retryAfter: Strin
     .filter { it.optString("quotaMetric").contains("requests", ignoreCase = true) && it.optString("quotaId").contains("PerMinute", ignoreCase = true) }
     .mapNotNull(quotaValue).filter { it > 0 }.minOrNull()
   return TranslationError.RateLimit(wait.takeIf { it > 0 }, perMinute, detail)
+}
+
+/**
+ * The content is a string, or with some servers an array of parts. Thinking
+ * put ahead of the answer ends with </think>, often without the opening tag,
+ * so all text up to the first closing tag is dropped. Same as
+ * `chatCompletionText` in app.js.
+ */
+private fun chatCompletionText(content: Any?): String {
+  val text = when (content) {
+    is String -> content
+    is JSONArray -> (0 until content.length()).joinToString("") { index ->
+      when (val part = content.opt(index)) {
+        is String -> part
+        is JSONObject -> part.optString("text")
+        else -> ""
+      }
+    }
+    else -> ""
+  }
+  val end = text.indexOf("</think>")
+  return if (end < 0) text else text.substring(end + "</think>".length).trimStart()
+}
+
+/**
+ * Servers differ in how they report errors, so the status and whatever came
+ * back (JSON, plain text or HTML) are shown.
+ */
+private fun compatibleDetail(status: Int, json: JSONObject, raw: String): String {
+  val error = json.opt("error")
+  val detail = ((error as? String) ?: ((error as? JSONObject)?.opt("message") as? String) ?: (json.opt("message") as? String)).orEmpty()
+    .ifEmpty { raw.take(20_000).replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim().take(300) }
+  return "HTTP $status${if (detail.isEmpty()) "" else " — $detail"}"
 }
 
 private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }

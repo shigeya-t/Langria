@@ -45,6 +45,7 @@ TRANSLATE ANYTHING
 
 FEATURES
 • Switch between ChatGPT, Claude and Gemini, and set the model for each.
+• Or use any service with an OpenAI-compatible API: enter its base URL (https) and a model name.
 • Translate into English, Japanese, Chinese, Korean, Spanish, French, German and many more — or type any language under "Other".
 • Five translation modes: Faithful, Natural, Business, Casual & social, Technical.
 • On tablets and wide screens, the original and the translation sit side by side.
@@ -57,7 +58,7 @@ PRIVACY
 • The app shows a banner ad from Google AdMob at the end of the page. The text you translate is never used for ads.
 
 REQUIREMENTS
-An API key for at least one of OpenAI, Anthropic or Google Gemini (Google AI Studio). API usage is billed by each service according to its pricing; Gemini offers a free tier.
+An API key for at least one of OpenAI, Anthropic or Google Gemini (Google AI Studio), or an OpenAI-compatible API. API usage is billed by each service according to its pricing; Gemini offers a free tier.
 
 Langria is an independent project and is not affiliated with or endorsed by OpenAI, Anthropic or Google.
 
@@ -79,6 +80,7 @@ Langria は、入力した文章・話した言葉・写真の文字を、選ん
 
 主な機能
 ・ChatGPT / Claude / Gemini を切り替えられます。モデルもサービスごとに設定できます。
+・OpenAI互換API のサービスも、ベース URL（https）とモデル名を入力して使えます。
 ・英語・日本語・中国語・韓国語・スペイン語・フランス語・ドイツ語など多数の言語に翻訳できます。一覧にない言語も「その他」で指定できます。
 ・翻訳モードは5種類（原文に忠実 / ネイティブらしい自然な訳 / ビジネス文書向け / 会話・SNS向け / 技術文書向け）。
 ・タブレットや横に広い画面では、原文と訳文を横に並べて表示します。
@@ -91,7 +93,7 @@ Langria は、入力した文章・話した言葉・写真の文字を、選ん
 ・ページの最後に Google AdMob のバナー広告を表示します。翻訳する文章を広告に使うことはありません。
 
 必要なもの
-OpenAI・Anthropic・Google Gemini（Google AI Studio）のいずれかのAPIキー。APIの利用料金は各サービスの料金体系に従って請求されます（Gemini には無料枠があります）。
+OpenAI・Anthropic・Google Gemini（Google AI Studio）のいずれかのAPIキー、または OpenAI互換API。APIの利用料金は各サービスの料金体系に従って請求されます（Gemini には無料枠があります）。
 
 Langria は個人による独立したプロジェクトであり、OpenAI・Anthropic・Google とは提携しておらず、これらの企業による承認を受けたものではありません。
 
@@ -183,7 +185,7 @@ Google の案内: [Google Mobile Ads SDK](https://developers.google.com/admob/an
 | 質問 | 回答 |
 | --- | --- |
 | 必要なユーザーデータを収集または共有しますか | はい |
-| 収集するデータはすべて転送時に暗号化されますか | はい（HTTPS / TLS） |
+| 収集するデータはすべて転送時に暗号化されますか | はい（HTTPS / TLS。OpenAI互換API も https のアドレスだけを受け付ける） |
 | データの削除をリクエストする方法を提供していますか | いいえ（アカウントがなく、開発者はデータを受け取らない。キーと設定はアプリの設定画面で消すか、アプリを削除すれば消える） |
 | アカウントの作成方法 | アプリでアカウントを作成できない（アカウント削除の URL も不要） |
 
@@ -200,6 +202,7 @@ Google の案内: [Google Mobile Ads SDK](https://developers.google.com/admob/an
 申告しない・こう答える理由:
 
 - **翻訳する文章は「収集」だが「共有」ではない**: Play の定義では、端末の外に送るものはすべて「収集」です。一方、利用者が自分で選んだサービスへ、利用者の操作で送るもの（利用者が送られると分かっているもの）は「共有」から除かれます。送り先のAIサービスが保存することがあるので、「一時的に処理されますか」は **いいえ** にします。写真から読んだ文字・音声入力の文字もここに含まれます。
+- **OpenAI互換API**: 送り先は利用者が自分で入力したサーバーなので、上と同じく「共有」ではありません。
 - **写真**: 端末の中（ML Kit）で読み、送りません。
 - **音声**: アプリは録音せず、システムの音声認識サービスに渡して文字だけを受け取ります（送るかどうかはそのサービスの処理）。
 - **APIキー・設定**: 端末の中にだけ保存し、APIキーは選んだサービスへの認証にだけ使います。
@@ -246,15 +249,17 @@ SDK を更新したら、上の Google の案内を見直して、変わって�
 
 ## リリースノート（各版の「このリリースの新機能」、500）
 
-### versionCode 8（1.3.1）
+### versionCode 9（1.4）
 
 ```text
 <en-US>
+- Translate with any service that has an OpenAI-compatible API: choose "Compatible" in the settings, then enter its base URL (https) and model
 - Fixed Claude sometimes leaving some paragraphs of a long text untranslated
 - A language typed under "Other" is now settled on one language name reliably with more AI models
 - If a Gemini model isn't available on the free tier, Langria now explains why and what to do
 </en-US>
 <ja-JP>
+- OpenAI互換API に対応したサービスで翻訳できるようにしました。設定で「互換API」を選び、ベース URL（https）とモデル名を入力します
 - Claude で長い文章を翻訳すると、一部の段落が原文のまま残ることがある問題を直しました
 - 「その他」で入力した翻訳先の言語名を1つに決める処理が、より多くの AI モデルで確実に働くようにしました
 - 選んだ Gemini のモデルが無料枠で使えないとき、その理由と対処を案内するようにしました

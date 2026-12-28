@@ -20,7 +20,7 @@ struct ContentView: View {
       GeometryReader { geometry in
         ScrollView {
           VStack(spacing: 14) {
-            providerPicker
+            providerPicker(showsIcons: geometry.size.width >= 410)
             languageStrip
             if sizeClass == .regular {
               HStack(alignment: .top, spacing: 14) { inputPane; outputPane }
@@ -101,10 +101,11 @@ struct ContentView: View {
     }
   }
 
-  private var providerPicker: some View {
+  /// The icons are left out where the four names would not fit with them.
+  private func providerPicker(showsIcons: Bool) -> some View {
     Picker(shared.t("popup.aiService"), selection: $model.provider) {
       ForEach(Provider.allCases) { provider in
-        Text("\(provider.orb) \(provider.name)").tag(provider)
+        Text(showsIcons ? "\(provider.orb) \(provider.shortTitle(shared.t))" : provider.shortTitle(shared.t)).tag(provider)
       }
     }
     .pickerStyle(.segmented)
@@ -249,7 +250,7 @@ struct ContentView: View {
           .font(.caption.monospaced())
           .foregroundStyle(.secondary)
           .lineLimit(1)
-          .accessibilityLabel("\(shared.t("web.modelOf", ["name": model.provider.name])): \(model.currentModel)")
+          .accessibilityLabel("\(shared.t("web.modelOf", ["name": model.provider.title(shared.t)])): \(model.currentModel)")
       }
     } content: {
       translation
@@ -343,7 +344,7 @@ struct ContentView: View {
       TimelineView(.periodic(from: .now, by: 1)) { context in
         let seconds = Int(until.timeIntervalSince(context.date).rounded(.up))
         if seconds > 0 {
-          Text(shared.t(perMinute == nil ? "limit.wait" : "limit.waitCount", ["name": provider.name, "limit": perMinute.map(String.init) ?? "", "seconds": String(seconds)]))
+          Text(shared.t(perMinute == nil ? "limit.wait" : "limit.waitCount", ["name": provider.title(shared.t), "limit": perMinute.map(String.init) ?? "", "seconds": String(seconds)]))
             .foregroundStyle(.orange)
         } else {
           ProgressView().frame(maxWidth: .infinity, minHeight: translationMinHeight - 10)
@@ -354,6 +355,11 @@ struct ContentView: View {
     case .noKey:
       VStack(alignment: .leading, spacing: 12) {
         Text(shared.t("web.noKey"))
+        Button(shared.t("web.openSettings")) { showSettings = true }.buttonStyle(.bordered)
+      }
+    case .noSettings:
+      VStack(alignment: .leading, spacing: 12) {
+        Text(shared.t("web.compatibleSetup"))
         Button(shared.t("web.openSettings")) { showSettings = true }.buttonStyle(.bordered)
       }
     case .noTarget:
@@ -413,7 +419,7 @@ private extension ContentView {
   }
 
   @ViewBuilder var setupButtons: some View {
-    Link(shared.t("setup.getKey"), destination: Provider.gemini.keysURL).buttonStyle(.bordered)
+    Link(shared.t("setup.getKey"), destination: Provider.gemini.keysURL!).buttonStyle(.bordered)
     // The guide is about Gemini, so the settings open on it.
     Button(shared.t("setup.enterKey")) { model.provider = .gemini; showSettings = true }.buttonStyle(.borderedProminent)
   }
