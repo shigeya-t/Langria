@@ -66,6 +66,20 @@ class TranslatorTest {
     assertEquals(1, requests.size)
   }
 
+  @Test fun resolvedLanguageWithModelThatAlwaysThinks() = runBlocking {
+    handler = { body ->
+      if (body.has("thinking")) 400 to JSONObject("""{"error":{"message":"\"thinking.type.disabled\" is not supported for this model."}}""")
+      else 200 to JSONObject("""{"content":[{"type":"text","text":"Dzongkha"}],"stop_reason":"end_turn"}""")
+    }
+    val model = "claude-always-thinks-name-test"
+    val typed = Translator(Provider.ANTHROPIC, model, "test-key", "Butan-${System.nanoTime()}", TranslationMode.NATURAL, "http://127.0.0.1:${server.address.port}")
+    assertEquals("Dzongkha", typed.resolvedLanguage())
+    assertEquals(2, requests.size)
+    // The translation that follows leaves the setting out from the start.
+    translator(Provider.ANTHROPIC, model).translate("Hi")
+    assertEquals(3, requests.size)
+  }
+
   @Test fun resolvedLanguageKeepsNameOnOddReplyOrError() = runBlocking {
     val origin = "http://127.0.0.1:${server.address.port}"
     handler = { 200 to JSONObject("""{"content":[{"type":"text","text":"I think you mean Dzongkha,\nthe language of Bhutan."}],"stop_reason":"end_turn"}""") }
@@ -85,6 +99,29 @@ class TranslatorTest {
     assertEquals("2023-06-01", request.headers["anthropic-version"])
     assertEquals("claude-haiku-5-5", request.body.getString("model"))
     assertEquals(1024 + 15, request.body.getInt("max_tokens"))
+    assertEquals("disabled", request.body.getJSONObject("thinking").getString("type"))
+  }
+
+  @Test fun anthropicModelThatAlwaysThinks() = runBlocking {
+    handler = { body ->
+      if (body.has("thinking")) 400 to JSONObject("""{"error":{"message":"\"thinking.type.disabled\" is not supported for this model."}}""")
+      else 200 to JSONObject("""{"content":[{"type":"thinking","thinking":""},{"type":"text","text":"やあ"}],"stop_reason":"end_turn"}""")
+    }
+    val always = translator(Provider.ANTHROPIC, "claude-always-thinks-test")
+    assertEquals("やあ", always.translate("Hi"))
+    assertEquals(2, requests.size)
+    // Remembered: asked without the setting from the start.
+    assertEquals("やあ", always.translate("Hi"))
+    assertEquals(3, requests.size)
+  }
+
+  @Test fun anthropicStaysWithoutThinkingWhenTheTextComesBackUnchanged() = runBlocking {
+    handler = { body ->
+      val again = body.getJSONArray("messages").getJSONObject(0).getString("content").startsWith("The previous reply")
+      200 to JSONObject("""{"content":[{"type":"text","text":"${if (again) "こんにちは" else "Hello there"}"}],"stop_reason":"end_turn"}""")
+    }
+    assertEquals("こんにちは", translator(Provider.ANTHROPIC).translate("Hello there"))
+    assertEquals(listOf("disabled", "disabled"), requests.map { it.body.optJSONObject("thinking")?.optString("type") })
   }
 
   @Test fun gemini() = runBlocking {
@@ -96,6 +133,15 @@ class TranslatorTest {
     val config = request.body.getJSONObject("generationConfig")
     assertTrue(!config.has("temperature"))
     assertEquals("minimal", config.getJSONObject("thinkingConfig").getString("thinkingLevel"))
+  }
+
+  @Test fun geminiGenerations() = runBlocking {
+    handler = { 200 to JSONObject("""{"candidates":[{"content":{"parts":[{"text":"こんにちは"}]},"finishReason":"STOP"}]}""") }
+    for (model in listOf("gemini-helium", "gemini-flash-latest", "gemini-4-hydrogen", "gemini-2.5-flash", "gemini-2.0-flash")) translator(Provider.GEMINI, model).translate("Hello")
+    val configs = requests.map { it.body.getJSONObject("generationConfig") }
+    assertEquals(listOf("minimal", "minimal", "minimal", null, null), configs.map { it.optJSONObject("thinkingConfig")?.opt("thinkingLevel") })
+    assertEquals(listOf(null, null, null, 0, null), configs.map { it.optJSONObject("thinkingConfig")?.opt("thinkingBudget") })
+    assertEquals(listOf(false, false, false, true, true), configs.map { it.has("temperature") })
   }
 
   @Test fun retriesWithoutFastSettings() = runBlocking {
