@@ -19,6 +19,7 @@ HOW IT WORKS
 • Click the toolbar icon and press "Translate this page". Only the text is replaced; the layout stays the same.
 • What is on screen is translated first, and the rest as you scroll, so long pages start quickly and use less of your API quota.
 • Content that appears later (for example after "Show more") is translated too.
+• Rest the pointer on translated text to see the original of that paragraph. You can turn this off in the popup.
 • Parts embedded from another site, such as a job application form, are translated too once you allow Langria to access that site from the popup.
 • Press "Show original" or Alt+Shift+T to switch back at any time.
 • Select text, right-click and choose "Translate … with Langria" to see just that part in a small bubble.
@@ -59,6 +60,7 @@ Langria は、表示中のWebページや選択した文章を、選んだAIサ�
 ・ツールバーのアイコンを開いて「このページを翻訳」を押すだけ。レイアウトはそのままに、文章だけを差し替えます。
 ・画面に見えている部分から先に翻訳し、残りはスクロールに合わせて翻訳します。長いページでもすぐに読み始められ、APIの使用量も抑えられます。
 ・「もっと見る」などで後から表示された部分も翻訳します。
+・翻訳した文章にマウスを乗せると、その段落の原文を表示します。ポップアップでオフにできます。
 ・応募フォームなど、別のサイトから埋め込まれた部分も、ポップアップでそのサイトへのアクセスを許可すれば翻訳します。
 ・「原文に戻す」または Alt+Shift+T で、いつでも原文に戻せます。
 ・文章を選んで右クリックし「Langria で「…」を翻訳」を選ぶと、その部分の訳文を吹き出しで表示します。
