@@ -112,6 +112,7 @@ git config core.hooksPath .githooks && .githooks/write-version   # コミット�
 - 画面の確認はエミュレーター（`adb install` して `adb shell input` で操作し、`adb exec-out screencap -p` でスクリーンショット）で、英語・日本語とライト・ダークの両方で行います。幅 600dp 以上では原文と翻訳が横に並びます
 - ロックを試すには `adb shell locksettings set-pin 1234` で画面ロックを設定します。認証のダイアログはスクリーンショットに写らない（真っ黒になる）ので、`adb shell uiautomator dump` で確かめます
 - OCR は、画像を `adb push` で `/sdcard/Pictures` に置き、写真ピッカーから選んで試せます
+- 画面の端までの表示（エッジ ツー エッジ）は `themes.xml` の属性と `WindowCompat.setDecorFitsSystemWindows` で行い、`enableEdgeToEdge()` は使わない（中で Android 15 の非推奨 API を呼び、Google Play に指摘されるため）。画面を変えたら、横向き・3ボタンのナビゲーション・カメラの切り欠き（`adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton` など）でも、中身がボタンに重ならないか確かめる
 - Kotlin のコードも2スペース、コメントは英語です
 
 ## コーディング規約
