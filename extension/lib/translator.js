@@ -251,9 +251,12 @@ function reasoningEffort(model) {
   return null;
 }
 
+// Newer names may carry no number (gemini-helium, gemini-flash-latest), so
+// only the numbered older generations are told apart.
+function isGemini3OrLater(model) { return /^gemini-(?![12](\.|-|$))/.test(model); }
+
 function thinkingConfig(model) {
-  const major = Number(model.match(/^gemini-(\d+)/)?.[1]);
-  if (major >= 3) return { thinkingLevel: 'minimal' };
+  if (isGemini3OrLater(model)) return { thinkingLevel: 'minimal' };
   if (/^gemini-2\.5-flash/.test(model)) return { thinkingBudget: 0 };
   return null;
 }
@@ -263,7 +266,7 @@ function thinkingConfig(model) {
 // stalls a translation for minutes. Older models keep the steadier 0.2.
 function generationConfig(model, maxTokens, fast) {
   const config = { maxOutputTokens: maxTokens };
-  if (!(Number(model.match(/^gemini-(\d+)/)?.[1]) >= 3)) config.temperature = 0.2;
+  if (!isGemini3OrLater(model)) config.temperature = 0.2;
   if (fast) config.thinkingConfig = thinkingConfig(model);
   return config;
 }
@@ -277,8 +280,8 @@ async function requestModel(settings, system, user, maxTokens) {
   if (!isConfigured(settings)) throw new FatalTranslationError(missingKeyMessage(settings));
   const model = modelFor(settings);
   const id = `${provider}:${model}`;
-  // An OpenAI-compatible server may serve any model, so it is always asked to skip thinking.
-  const fast = !rejectsFastSettings.has(id) && Boolean(provider === 'openai' ? reasoningEffort(model) : provider === 'gemini' ? thinkingConfig(model) : provider === 'compatible');
+  // Claude, and an OpenAI-compatible server (which may serve any model), are always asked to skip thinking.
+  const fast = !rejectsFastSettings.has(id) && Boolean(provider === 'openai' ? reasoningEffort(model) : provider === 'gemini' ? thinkingConfig(model) : true);
   try {
     return await sendRequest(settings, model, key, system, user, maxTokens, fast);
   } catch (error) {
@@ -307,7 +310,10 @@ async function sendRequest(settings, model, key, system, user, maxTokens, fast) 
     text = chatCompletionText(choice?.message?.content);
     if (!text && choice?.finish_reason === 'content_filter') throw new BlockedError(t('error.blocked', { name: configs[provider].name, reason: 'content_filter' }));
   } else if (provider === 'anthropic') {
-    const data = await postJSON(provider, model, 'https://api.anthropic.com/v1/messages', { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, { model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }, maxTokens);
+    // Claude is asked with thinking off: left to decide for itself, claude-haiku-5-5
+    // did not think about a translation anyway, but with some long texts it left
+    // paragraphs of the source in its reply.
+    const data = await postJSON(provider, model, 'https://api.anthropic.com/v1/messages', { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, { model, max_tokens: maxTokens, ...(fast && { thinking: { type: 'disabled' } }), system, messages: [{ role: 'user', content: user }] }, maxTokens);
     if (data.stop_reason === 'max_tokens') throw new TruncatedError(t('error.truncated'));
     if (data.stop_reason === 'refusal') throw new BlockedError(t('error.blocked', { name: configs[provider].name, reason: 'refusal' }));
     text = (data.content || []).filter((part) => part.type === 'text').map((part) => part.text || '').join('');

@@ -69,6 +69,19 @@ final class TranslatorTests: XCTestCase {
     XCTAssertEqual(StubProtocol.requests.count, 1)
   }
 
+  func testResolvedLanguageWithModelThatAlwaysThinks() async throws {
+    StubProtocol.handler = { _, body in
+      body["thinking"] != nil ? (400, ["error": ["message": "\"thinking.type.disabled\" is not supported for this model."]]) : (200, ["content": [["type": "text", "text": "Dzongkha"]], "stop_reason": "end_turn"])
+    }
+    let model = "claude-always-thinks-name-test"
+    let resolved = await Translator(provider: .anthropic, model: model, key: "test-key", language: "Butan-\(UUID())", mode: .natural).resolvedLanguage()
+    XCTAssertEqual(resolved, "Dzongkha")
+    XCTAssertEqual(StubProtocol.requests.count, 2)
+    // The translation that follows leaves the setting out from the start.
+    _ = try await translator(.anthropic, model: model).translate("Hi")
+    XCTAssertEqual(StubProtocol.requests.count, 3)
+  }
+
   func testResolvedLanguageKeepsNameOnOddReply() async throws {
     StubProtocol.handler = { _, _ in (200, ["content": [["type": "text", "text": "I think you mean Dzongkha,\nthe language of Bhutan."]], "stop_reason": "end_turn"]) }
     let name = "Butan-\(UUID())"
@@ -89,6 +102,31 @@ final class TranslatorTests: XCTestCase {
     XCTAssertEqual(request.value(forHTTPHeaderField: "anthropic-version"), "2023-06-01")
     XCTAssertEqual(body["model"] as? String, "claude-haiku-5-5")
     XCTAssertEqual(body["max_tokens"] as? Int, 1024 + 15)
+    XCTAssertEqual(body["thinking"] as? [String: String], ["type": "disabled"])
+  }
+
+  func testAnthropicModelThatAlwaysThinks() async throws {
+    StubProtocol.handler = { _, body in
+      body["thinking"] != nil ? (400, ["error": ["message": "\"thinking.type.disabled\" is not supported for this model."]]) : (200, ["content": [["type": "thinking", "thinking": ""], ["type": "text", "text": "やあ"]], "stop_reason": "end_turn"])
+    }
+    let always = translator(.anthropic, model: "claude-always-thinks-test")
+    let first = try await always.translate("Hi")
+    XCTAssertEqual(first, "やあ")
+    XCTAssertEqual(StubProtocol.requests.count, 2)
+    // Remembered: asked without the setting from the start.
+    let second = try await always.translate("Hi")
+    XCTAssertEqual(second, "やあ")
+    XCTAssertEqual(StubProtocol.requests.count, 3)
+  }
+
+  func testAnthropicStaysWithoutThinkingWhenTheTextComesBackUnchanged() async throws {
+    StubProtocol.handler = { _, body in
+      let user = (body["messages"] as? [[String: Any]])?.first?["content"] as? String ?? ""
+      return (200, ["content": [["type": "text", "text": user.hasPrefix("The previous reply") ? "こんにちは" : "Hello there"]], "stop_reason": "end_turn"])
+    }
+    let result = try await translator(.anthropic).translate("Hello there")
+    XCTAssertEqual(result, "こんにちは")
+    XCTAssertEqual(StubProtocol.requests.map { $0.1["thinking"] as? [String: String] }, [["type": "disabled"], ["type": "disabled"]])
   }
 
   func testGemini() async throws {
@@ -101,6 +139,15 @@ final class TranslatorTests: XCTestCase {
     let config = try XCTUnwrap(body["generationConfig"] as? [String: Any])
     XCTAssertNil(config["temperature"])
     XCTAssertEqual((config["thinkingConfig"] as? [String: String])?["thinkingLevel"], "minimal")
+  }
+
+  func testGeminiGenerations() async throws {
+    StubProtocol.handler = { _, _ in (200, ["candidates": [["content": ["parts": [["text": "こんにちは"]]], "finishReason": "STOP"]]]) }
+    for model in ["gemini-helium", "gemini-flash-latest", "gemini-4-hydrogen", "gemini-2.5-flash", "gemini-2.0-flash"] { _ = try await translator(.gemini, model: model).translate("Hello") }
+    let configs = StubProtocol.requests.map { $0.1["generationConfig"] as? [String: Any] ?? [:] }
+    XCTAssertEqual(configs.map { ($0["thinkingConfig"] as? [String: Any])?["thinkingLevel"] as? String }, ["minimal", "minimal", "minimal", nil, nil])
+    XCTAssertEqual(configs.map { ($0["thinkingConfig"] as? [String: Any])?["thinkingBudget"] as? Int }, [nil, nil, nil, 0, nil])
+    XCTAssertEqual(configs.map { $0["temperature"] as? Double }, [nil, nil, nil, 0.2, 0.2])
   }
 
   func testRetriesWithoutFastSettings() async throws {
