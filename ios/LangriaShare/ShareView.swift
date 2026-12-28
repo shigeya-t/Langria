@@ -53,6 +53,8 @@ struct ShareView: View {
       Text(t("ios.sharePageUnreadable", [:])).foregroundStyle(.secondary)
     case .noKey:
       Text(t("ios.shareNoKey", [:]))
+    case .noSettings:
+      Text(t("ios.shareNoSettings", [:]))
     case .locked:
       VStack(alignment: .leading, spacing: 12) {
         Text(t("web.locked", [:]))

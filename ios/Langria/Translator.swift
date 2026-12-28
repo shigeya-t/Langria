@@ -2,6 +2,9 @@ import Foundation
 
 enum Provider: String, CaseIterable, Identifiable {
   case openai, anthropic, gemini
+  /// Any server that speaks the Chat Completions API (OpenRouter and the like).
+  /// It has no default model, and the key is optional.
+  case compatible
 
   var id: String { rawValue }
   var name: String {
@@ -9,21 +12,28 @@ enum Provider: String, CaseIterable, Identifiable {
     case .openai: "ChatGPT"
     case .anthropic: "Claude"
     case .gemini: "Gemini"
+    case .compatible: "OpenAI-compatible API"
     }
   }
+  /// The name in the UI language, for headings and messages; `t` looks up a message.
+  func title(_ t: (String, [String: String]) -> String) -> String { self == .compatible ? t("web.compatibleName", [:]) : name }
+  /// The name on the service buttons, where there is little room.
+  func shortTitle(_ t: (String, [String: String]) -> String) -> String { self == .compatible ? t("web.compatibleShort", [:]) : name }
   var defaultModel: String {
     switch self {
     case .openai: "gpt-6-luna"
     case .anthropic: "claude-haiku-5-5"
     case .gemini: "gemini-3.5-flash-lite"
+    case .compatible: ""
     }
   }
   /// The page where the service issues API keys.
-  var keysURL: URL {
+  var keysURL: URL? {
     switch self {
-    case .openai: URL(string: "https://platform.openai.com/api-keys")!
-    case .anthropic: URL(string: "https://console.anthropic.com/settings/keys")!
-    case .gemini: URL(string: "https://aistudio.google.com/apikey")!
+    case .openai: URL(string: "https://platform.openai.com/api-keys")
+    case .anthropic: URL(string: "https://console.anthropic.com/settings/keys")
+    case .gemini: URL(string: "https://aistudio.google.com/apikey")
+    case .compatible: nil
     }
   }
   var orb: String {
@@ -31,9 +41,24 @@ enum Provider: String, CaseIterable, Identifiable {
     case .openai: "✦"
     case .anthropic: "A"
     case .gemini: "✧"
+    case .compatible: "⇄"
     }
   }
   var modelKey: String { "langria-\(rawValue)-model" }
+
+  /// Where the base URL of the OpenAI-compatible API is stored.
+  static let baseURLKey = "langria-compatible-url"
+
+  /// The base URL without a trailing slash or /chat/completions, or "" when it
+  /// is not allowed. Same as `normalizeBaseUrl` in app.js, but for https only:
+  /// localhost would be the phone itself.
+  static func normalizedBaseURL(_ value: String) -> String {
+    guard var url = URLComponents(string: value.trimmingCharacters(in: .whitespacesAndNewlines)),
+          url.scheme?.lowercased() == "https", url.host?.isEmpty == false, url.user == nil, url.password == nil else { return "" }
+    url.query = nil
+    url.fragment = nil
+    return (url.string ?? "").replacingOccurrences(of: "/+$", with: "", options: .regularExpression).replacingOccurrences(of: "/chat/completions$", with: "", options: .regularExpression)
+  }
 }
 
 enum TranslationMode: String, CaseIterable, Identifiable {
@@ -65,6 +90,8 @@ enum TranslationError: Error {
   case truncated
   case empty
   case network
+  /// The OpenAI-compatible server at this base URL could not be reached.
+  case unreachable(url: String)
   case timeout
   case blocked(reason: String)
   case unexpected(String)
@@ -80,35 +107,37 @@ enum TranslationError: Error {
     // Another model or service is the way on until the quota resets.
     case .dailyLimit, .freeTier: .settings
     case .truncated, .blocked: .none
-    case .empty, .network, .timeout, .unexpected: .retry
+    case .empty, .network, .unreachable, .timeout, .unexpected: .retry
     }
   }
 
   /// The text shown for the error; `t` looks up a message in the UI language.
   func message(provider: Provider, model: String, t: (String, [String: String]) -> String) -> String {
+    let name = provider.title(t)
     switch self {
     case .api(let status, let detail):
-      let summary = status == 401 || status == 403 ? t("error.auth", ["name": provider.name])
+      let summary = status == 401 || status == 403 ? t("error.auth", ["name": name])
         : status == 429 ? t("error.rateLimit", [:])
         : status == 400 || status == 404 ? t("error.model", ["model": model])
-        : t("error.http", ["name": provider.name, "status": String(status)])
+        : t("error.http", ["name": name, "status": String(status)])
       return "\(summary)\n\n\(t("error.detail", ["detail": detail.isEmpty ? t("error.noDetail", [:]) : detail]))"
     case .rateLimit(_, _, let detail):
       return "\(t("error.rateLimit", [:]))\n\n\(t("error.detail", ["detail": detail.isEmpty ? t("error.noDetail", [:]) : detail]))"
     case .freeTier(let detail):
-      return "\(t("error.freeTier", ["name": provider.name, "model": model]))\n\n\(t("error.detail", ["detail": detail.isEmpty ? t("error.noDetail", [:]) : detail]))"
+      return "\(t("error.freeTier", ["name": name, "model": model]))\n\n\(t("error.detail", ["detail": detail.isEmpty ? t("error.noDetail", [:]) : detail]))"
     case .dailyLimit(let limit, let detail):
       let formatter = DateFormatter()
       formatter.locale = Locale(identifier: t("limit.locale", [:]))
       formatter.setLocalizedDateFormatFromTemplate("MMMdjmm")
-      let params = ["name": provider.name, "model": model, "limit": limit.map(String.init) ?? "", "reset": formatter.string(from: Self.nextPacificMidnight())]
+      let params = ["name": name, "model": model, "limit": limit.map(String.init) ?? "", "reset": formatter.string(from: Self.nextPacificMidnight())]
       let summary = t(limit == nil ? "error.dailyLimit" : "error.dailyLimitCount", params)
       return "\(summary)\n\n\(t("error.detail", ["detail": detail.isEmpty ? t("error.noDetail", [:]) : detail]))"
     case .truncated: return t("error.truncated", [:])
     case .empty: return t("error.empty", [:])
-    case .network: return t("error.network", ["name": provider.name])
-    case .timeout: return t("error.timeout", ["name": provider.name])
-    case .blocked(let reason): return t("error.blocked", ["name": provider.name, "reason": reason])
+    case .network: return t("error.network", ["name": name])
+    case .unreachable(let url): return t("web.compatibleUnreachable", ["url": url])
+    case .timeout: return t("error.timeout", ["name": name])
+    case .blocked(let reason): return t("error.blocked", ["name": name, "reason": reason])
     case .unexpected(let detail): return detail.isEmpty ? t("error.unexpected", [:]) : detail
     }
   }
@@ -131,6 +160,8 @@ struct Translator {
   let key: String
   let language: String
   let mode: TranslationMode
+  /// The base URL of the OpenAI-compatible API, normalized; unused by the others.
+  var baseURL = ""
   /// Called before waiting out a per-minute limit, with when the wait ends
   /// and the limit. Without it a 429 is reported at once (the share sheet
   /// and the watch).
@@ -165,7 +196,7 @@ struct Translator {
     let fast = !rejected && hasFastSettings
     do {
       return try await send(fast)
-    } catch TranslationError.api(400, let detail) where fast && detail.range(of: "reason|think|effort", options: [.regularExpression, .caseInsensitive]) != nil {
+    } catch TranslationError.api(let status, let detail) where fast && [400, 422].contains(status) && detail.range(of: "reason|think|effort", options: [.regularExpression, .caseInsensitive]) != nil {
       _ = await MainActor.run { Self.rejectsFastSettings.insert(id) }
       return try await send(false)
     }
@@ -255,6 +286,8 @@ struct Translator {
     case .openai: reasoningEffort != nil
     case .anthropic: true
     case .gemini: thinkingConfig != nil
+    // It may serve any model, so it is always asked to skip thinking.
+    case .compatible: true
     }
   }
 
@@ -297,11 +330,45 @@ struct Translator {
       // Thought summaries come back as parts marked `thought`; only the answer is kept.
       let parts = (candidate?["content"] as? [String: Any])?["parts"] as? [[String: Any]] ?? []
       return parts.filter { $0["thought"] as? Bool != true }.compactMap { $0["text"] as? String }.joined()
+    case .compatible:
+      // No max_tokens or temperature: servers and models differ in what they accept.
+      // reasoning_effort "none" turns thinking off (Ollama, Groq and others); a
+      // server that rejects it is remembered and called without (see withFastSettings).
+      var body: [String: Any] = ["model": model, "stream": false, "messages": [["role": "system", "content": system], ["role": "user", "content": user]]]
+      if fast { body["reasoning_effort"] = "none" }
+      let data = try await post("\(baseURL)/chat/completions", headers: key.isEmpty ? [:] : ["Authorization": "Bearer \(key)"], body: body)
+      let choice = (data["choices"] as? [[String: Any]])?.first
+      if choice?["finish_reason"] as? String == "length" { throw TranslationError.truncated }
+      return Self.chatCompletionText((choice?["message"] as? [String: Any])?["content"])
     }
   }
 
+  /// The content is a string, or with some servers an array of parts. Thinking
+  /// put ahead of the answer ends with </think>, often without the opening tag,
+  /// so all text up to the first closing tag is dropped. Same as
+  /// `chatCompletionText` in app.js.
+  static func chatCompletionText(_ content: Any?) -> String {
+    let text = content as? String ?? (content as? [Any] ?? []).map { $0 as? String ?? ($0 as? [String: Any])?["text"] as? String ?? "" }.joined()
+    guard let end = text.range(of: "</think>") else { return text }
+    return String(text[end.upperBound...].drop(while: \.isWhitespace))
+  }
+
+  /// Servers differ in how they report errors, so the status and whatever came
+  /// back (JSON, plain text or HTML) are shown.
+  private static func compatibleDetail(status: Int, json: [String: Any], data: Data) -> String {
+    var detail = json["error"] as? String ?? (json["error"] as? [String: Any])?["message"] as? String ?? json["message"] as? String ?? ""
+    if detail.isEmpty {
+      let raw = String(decoding: data.prefix(20000), as: UTF8.self).replacingOccurrences(of: "<[^>]*>", with: " ", options: .regularExpression).replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+      detail = String(raw.trimmingCharacters(in: .whitespaces).prefix(300))
+    }
+    return "HTTP \(status)\(detail.isEmpty ? "" : " — \(detail)")"
+  }
+
   private func post(_ url: String, headers: [String: String], body: [String: Any]) async throws -> [String: Any] {
-    var request = URLRequest(url: URL(string: url)!, timeoutInterval: 120)
+    let compatible = provider == .compatible
+    guard let address = URL(string: url) else { throw compatible ? TranslationError.unreachable(url: baseURL) : TranslationError.network }
+    // An OpenAI-compatible server may be a slow computer of the user's own.
+    var request = URLRequest(url: address, timeoutInterval: compatible ? 240 : 120)
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     headers.forEach { request.setValue($1, forHTTPHeaderField: $0) }
@@ -311,12 +378,12 @@ struct Translator {
       (data, response) = try await URLSession.shared.data(for: request)
     } catch let error as URLError {
       if error.code == .cancelled { throw CancellationError() }
-      throw error.code == .timedOut ? TranslationError.timeout : TranslationError.network
+      throw error.code == .timedOut ? TranslationError.timeout : compatible ? TranslationError.unreachable(url: baseURL) : TranslationError.network
     }
     let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
     let status = (response as? HTTPURLResponse)?.statusCode ?? 0
     let error = json["error"] as? [String: Any]
-    let detail = error?["message"] as? String ?? ""
+    let detail = compatible ? Self.compatibleDetail(status: status, json: json, data: data) : error?["message"] as? String ?? ""
     if status == 429 {
       // Gemini names the quota in a QuotaFailure detail and the wait in a
       // RetryInfo detail ("23s"); the others send Retry-After (seconds).

@@ -230,6 +230,8 @@
 
       // iOS app
       'ios.settingsDescription': 'Enter the API key and model for each AI service. Keys are stored only in this device’s keychain.',
+      'ios.baseUrlHint': 'The base URL is the address that usually ends in /v1, such as https://openrouter.ai/api/v1. Requests go to its /chat/completions. Only https:// addresses work.',
+      'ios.baseUrlInvalid': 'Enter a base URL that starts with https://.',
       'ios.camera': 'Take a photo',
       'ios.photo': 'Choose a photo',
       'ios.removeImage': 'Remove image',
@@ -290,6 +292,7 @@
       'ios.shareNoText': 'There is no text to translate.',
       'ios.sharePageUnreadable': 'Could not read the text of this page. Open it in Safari, select the text and share it.',
       'ios.shareNoKey': 'Set an API key in the Langria app to translate.',
+      'ios.shareNoSettings': 'Set the base URL and model name of the OpenAI-compatible API in the Langria app to translate.',
       'ios.shareFixInApp': 'Check the API key and model in the Langria app.',
       'ios.shareClipped': 'The page is long, so only its first {count} characters are translated. Select text before sharing to translate another part.',
 
@@ -298,6 +301,7 @@
       'watch.translateTo': 'Translate into',
       'watch.dictationHint': 'To dictate in another language, swipe up from the bottom of the input screen and choose it. Add languages in the Watch app on iPhone: My Watch → General → Language & Region. Some languages do not offer dictation on the watch (no microphone); use voice input in Langria on iPhone for those.',
       'watch.noKey': 'No {name} API key is set. Enter it in Langria’s settings on your iPhone.',
+      'watch.noSettings': 'The base URL and model name of the OpenAI-compatible API are not set. Enter them in Langria’s settings on your iPhone.',
       'watch.noTarget': 'Enter the target language in Langria on your iPhone.',
 
       // Android app (it also uses the ios.* messages that are not about Apple devices)
@@ -522,6 +526,8 @@
       'vault.resetConfirm': '暗号化して保存したAPIキーを削除します。キーはあとで入力し直してください。よろしいですか？',
 
       'ios.settingsDescription': 'AIサービスごとにAPIキーとモデルを入力します。キーはこの端末のキーチェーンにだけ保存されます。',
+      'ios.baseUrlHint': 'ベース URL は、ふつうは /v1 で終わるアドレスです（https://openrouter.ai/api/v1 など）。その /chat/completions に送ります。https:// のアドレスだけ使えます。',
+      'ios.baseUrlInvalid': 'ベース URL は https:// で始めてください。',
       'ios.camera': '写真を撮る',
       'ios.photo': '写真を選ぶ',
       'ios.removeImage': '画像を外す',
@@ -582,6 +588,7 @@
       'ios.shareNoText': '翻訳する文章がありません。',
       'ios.sharePageUnreadable': 'このページの文章を読み取れませんでした。Safari で開き、文章を選んでから共有してください。',
       'ios.shareNoKey': '翻訳するには、Langria アプリで APIキーを設定してください。',
+      'ios.shareNoSettings': '翻訳するには、Langria アプリで OpenAI互換APIのベース URL とモデル名を設定してください。',
       'ios.shareFixInApp': 'Langria アプリで APIキーとモデルを確認してください。',
       'ios.shareClipped': 'ページが長いため、最初の {count} 文字だけを翻訳します。ほかの部分を翻訳するには、文章を選んでから共有してください。',
 
@@ -590,6 +597,7 @@
       'watch.translateTo': '翻訳先',
       'watch.dictationHint': 'ほかの言語で音声入力するには、入力画面の下から上にスワイプして言語を選びます。言語は iPhone の Watch アプリの「マイウォッチ」→「一般」→「言語と地域」で追加できます。言語によっては Apple Watch で音声入力（マイク）が出ません。その言語は iPhone の Langria の音声入力を使ってください。',
       'watch.noKey': '{name} のAPIキーが未設定です。iPhone の Langria の設定で入力してください。',
+      'watch.noSettings': 'OpenAI互換APIのベース URL とモデル名が未設定です。iPhone の Langria の設定で入力してください。',
       'watch.noTarget': 'iPhone の Langria で翻訳先の言語を入力してください。',
 
       // Android app (it also uses the ios.* messages that are not about Apple devices)

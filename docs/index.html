@@ -103,7 +103,7 @@
                 <tr><th scope="row">Read the translation aloud</th><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td></tr>
                 <tr><th scope="row">Apple Watch app</th><td class="no">—</td><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td class="no">—</td></tr>
                 <tr><th scope="row">ChatGPT / Claude / Gemini</th><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td></tr>
-                <tr><th scope="row"><a href="#compatible">OpenAI-compatible API</a></th><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td class="no">—</td><td class="no">—</td></tr>
+                <tr><th scope="row"><a href="#compatible">OpenAI-compatible API</a></th><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes</td><td><span class="yes" aria-hidden="true">✓</span>Yes (https only)</td><td><span class="yes" aria-hidden="true">✓</span>Yes (https only)</td></tr>
                 <tr><th scope="row">Lock the API keys</th><td>Passkey or passphrase</td><td>Passkey or passphrase</td><td>Face ID, Touch ID or passcode</td><td>Fingerprint, face or screen lock</td></tr>
                 <tr><th scope="row">Ads</th><td>None</td><td>None</td><td>Banner</td><td>Banner</td></tr>
               </tbody>
@@ -133,13 +133,14 @@
               <p>Google. Get a key at <a href="https://aistudio.google.com/apikey">Google AI Studio</a>; the free tier is enough to start.</p>
             </div>
             <div class="service wide" id="compatible">
-              <h3><span class="provider-orb orb-compatible" aria-hidden="true">⇄</span>OpenAI-compatible API <span class="tag">Extension and web app</span></h3>
+              <h3><span class="provider-orb orb-compatible" aria-hidden="true">⇄</span>OpenAI-compatible API</h3>
               <p>Any server that offers the OpenAI Chat Completions API: OpenRouter, Groq, DeepSeek, or a model running on your computer with Ollama or LM Studio.</p>
               <ul class="checks">
                 <li>In Settings, enter the base URL (for example <code>https://openrouter.ai/api/v1</code>, or <code>http://localhost:11434/v1</code> for Ollama), the API key if the server needs one, and the model name.</li>
                 <li>The URL must be https, except <code>http://localhost</code> and <code>http://127.0.0.1</code>.</li>
                 <li>Extension: when you save, allow access to the server when Chrome asks. Ollama also needs the extension’s origin in <code>OLLAMA_ORIGINS</code>.</li>
                 <li>Web app: the browser calls the server directly, so the server must allow the page’s origin (CORS). For Ollama, set <code>OLLAMA_ORIGINS</code>; in LM Studio, turn on “Enable CORS”.</li>
+                <li>iOS and Android apps: only <code>https://</code> addresses work.</li>
               </ul>
               <a href="https://github.com/shigeya-t/Langria#openai-compatible-api">Setup details in the README →</a>
             </div>
@@ -156,7 +157,7 @@
           <div class="platform-stack">
             <article class="platform-card" id="extension">
               <div class="platform-media">
-                <img class="on-light" src="images/en-extension-layout-light.png" width="1280" height="800" loading="lazy" alt="A Japanese web page and the same page translated into English, with the same layout" /><img class="on-dark" src="images/en-3-layout.png" width="1280" height="800" loading="lazy" alt="A Japanese web page and the same page translated into English, with the same layout" />
+                <img class="on-light" src="images/en-extension-layout-light.png" width="1280" height="800" loading="lazy" alt="A Japanese web page and the same page translated into English, with the same layout" /><img class="on-dark" src="images/en-extension-layout-dark.png" width="1280" height="800" loading="lazy" alt="A Japanese web page and the same page translated into English, with the same layout" />
               </div>
               <div class="platform-text">
                 <h2>Chrome extension</h2>
@@ -363,7 +364,7 @@
             </details>
             <details>
               <summary>Can I use a local model or another service?</summary>
-              <div><p>In the extension and the web app, yes: choose “Compatible” and enter the base URL of any server with the OpenAI Chat Completions API, such as OpenRouter, Groq, DeepSeek, Ollama or LM Studio. For the web app, the server must allow requests from the page (CORS); the extension asks for access to the server when you save. See <a href="#compatible">OpenAI-compatible API</a> above and the <a href="https://github.com/shigeya-t/Langria#openai-compatible-api">README</a>. The mobile apps support ChatGPT, Claude and Gemini only.</p></div>
+              <div><p>Yes, in every app: choose “Compatible” and enter the base URL of any server with the OpenAI Chat Completions API, such as OpenRouter, Groq, DeepSeek, Ollama or LM Studio. For the web app, the server must allow requests from the page (CORS); the extension asks for access to the server when you save. See <a href="#compatible">OpenAI-compatible API</a> above and the <a href="https://github.com/shigeya-t/Langria#openai-compatible-api">README</a>. The iOS and Android apps accept only <code>https://</code> addresses.</p></div>
             </details>
             <details>
               <summary>What happens to my text?</summary>

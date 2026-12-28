@@ -94,17 +94,23 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
     let text = source.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !text.isEmpty else { pane = .empty; return }
     let provider = provider, model = model, language = target
-    guard let key = keys[provider.rawValue], !key.isEmpty else { pane = .failure(t("watch.noKey", ["name": provider.name])); return }
+    let key = keys[provider.rawValue] ?? "", baseURL = settings?.baseURL ?? ""
+    if provider == .compatible {
+      guard !baseURL.isEmpty, !model.isEmpty else { pane = .failure(t("watch.noSettings")); return }
+    } else if key.isEmpty {
+      pane = .failure(t("watch.noKey", ["name": provider.name]))
+      return
+    }
     guard !language.isEmpty else { pane = .failure(t("watch.noTarget")); return }
     let mode = TranslationMode(rawValue: settings?.mode ?? "") ?? .faithful
     pane = .translating
     // Kept in `pending`, so that the next change cancels the request too.
     pending = Task {
       do {
-        var translator = Translator(provider: provider, model: model, key: key, language: language, mode: mode)
+        var translator = Translator(provider: provider, model: model, key: key, language: language, mode: mode, baseURL: baseURL)
         // A language typed in under "Other" on the iPhone.
         if !(settings?.targets.contains(language) ?? true) {
-          translator = Translator(provider: provider, model: model, key: key, language: await translator.resolvedLanguage(), mode: mode)
+          translator = Translator(provider: provider, model: model, key: key, language: await translator.resolvedLanguage(), mode: mode, baseURL: baseURL)
           guard request == latestRequest else { return }
         }
         let result = try await translator.translate(text)

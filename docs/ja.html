@@ -102,7 +102,7 @@
                 <tr><th scope="row">訳文の読み上げ</th><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応</td></tr>
                 <tr><th scope="row">Apple Watch アプリ</th><td class="no">—</td><td class="no">—</td><td><span class="yes" aria-hidden="true">✓</span>あり</td><td class="no">—</td></tr>
                 <tr><th scope="row">ChatGPT / Claude / Gemini</th><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応</td></tr>
-                <tr><th scope="row"><a href="#compatible">OpenAI互換API</a></th><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応</td><td class="no">—</td><td class="no">—</td></tr>
+                <tr><th scope="row"><a href="#compatible">OpenAI互換API</a></th><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応</td><td><span class="yes" aria-hidden="true">✓</span>対応（https のみ）</td><td><span class="yes" aria-hidden="true">✓</span>対応（https のみ）</td></tr>
                 <tr><th scope="row">APIキーのロック</th><td>パスキー・パスフレーズ</td><td>パスキー・パスフレーズ</td><td>Face ID・Touch ID・パスコード</td><td>指紋・顔・画面ロック</td></tr>
                 <tr><th scope="row">広告</th><td>なし</td><td>なし</td><td>バナー</td><td>バナー</td></tr>
               </tbody>
@@ -132,13 +132,14 @@
               <p>Google。キーは <a href="https://aistudio.google.com/apikey">Google AI Studio</a> で取得。無料枠で始められます。</p>
             </div>
             <div class="service wide" id="compatible">
-              <h3><span class="provider-orb orb-compatible" aria-hidden="true">⇄</span>OpenAI互換API <span class="tag">拡張機能・Webアプリ</span></h3>
+              <h3><span class="provider-orb orb-compatible" aria-hidden="true">⇄</span>OpenAI互換API</h3>
               <p>OpenAI の Chat Completions API に対応したサーバーで翻訳できます。OpenRouter、Groq、DeepSeek や、手元のパソコンの Ollama・LM Studio など。</p>
               <ul class="checks">
                 <li>設定で、ベース URL（例: <code>https://openrouter.ai/api/v1</code>、Ollama なら <code>http://localhost:11434/v1</code>）、必要ならAPIキー、モデル名を入力します。</li>
                 <li>URL は https にします。<code>http://localhost</code> と <code>http://127.0.0.1</code> だけは http でも使えます。</li>
                 <li>拡張機能: 保存すると Chrome がサーバーへのアクセスの許可を求めるので、許可します。Ollama では <code>OLLAMA_ORIGINS</code> に拡張機能のオリジンも加えます。</li>
                 <li>Webアプリ: ブラウザから直接サーバーへ送るため、サーバー側でページのオリジンを許可（CORS）する必要があります。Ollama は <code>OLLAMA_ORIGINS</code> を設定、LM Studio は「Enable CORS」をオンにします。</li>
+                <li>iOS・Androidアプリ: <code>https://</code> のアドレスだけ使えます。</li>
               </ul>
               <a href="https://github.com/shigeya-t/Langria/blob/master/README.ja.md#openai互換api">詳しい設定は README へ →</a>
             </div>
@@ -155,7 +156,7 @@
           <div class="platform-stack">
             <article class="platform-card" id="extension">
               <div class="platform-media">
-                <img class="on-light" src="images/ja-extension-layout-light.png" width="1280" height="800" loading="lazy" alt="日本語のWebページと、同じレイアウトのまま英語に翻訳したページ" /><img class="on-dark" src="images/ja-3-layout.png" width="1280" height="800" loading="lazy" alt="日本語のWebページと、同じレイアウトのまま英語に翻訳したページ" />
+                <img class="on-light" src="images/ja-extension-layout-light.png" width="1280" height="800" loading="lazy" alt="英語のWebページと、同じレイアウトのまま日本語に翻訳したページ" /><img class="on-dark" src="images/ja-extension-layout-dark.png" width="1280" height="800" loading="lazy" alt="英語のWebページと、同じレイアウトのまま日本語に翻訳したページ" />
               </div>
               <div class="platform-text">
                 <h2>Chrome拡張機能</h2>
@@ -362,7 +363,7 @@
             </details>
             <details>
               <summary>手元のモデルやほかのサービスを使えますか？</summary>
-              <div><p>拡張機能とWebアプリで使えます。「互換API」を選び、OpenAI の Chat Completions API に対応したサーバー（OpenRouter、Groq、DeepSeek、Ollama、LM Studio など）のベース URL を入力します。Webアプリでは、サーバー側でページからのリクエストを許可（CORS）しておく必要があります。拡張機能では、保存するときにサーバーへのアクセスの許可を求めます。上の <a href="#compatible">OpenAI互換API</a> と <a href="https://github.com/shigeya-t/Langria/blob/master/README.ja.md#openai互換api">README</a> をご覧ください。スマホアプリで使えるのは ChatGPT・Claude・Gemini だけです。</p></div>
+              <div><p>どのアプリでも使えます。「互換API」を選び、OpenAI の Chat Completions API に対応したサーバー（OpenRouter、Groq、DeepSeek、Ollama、LM Studio など）のベース URL を入力します。Webアプリでは、サーバー側でページからのリクエストを許可（CORS）しておく必要があります。拡張機能では、保存するときにサーバーへのアクセスの許可を求めます。上の <a href="#compatible">OpenAI互換API</a> と <a href="https://github.com/shigeya-t/Langria/blob/master/README.ja.md#openai互換api">README</a> をご覧ください。iOS・Androidアプリで使えるのは <code>https://</code> のアドレスだけです。</p></div>
             </details>
             <details>
               <summary>翻訳する文章はどう扱われますか？</summary>

@@ -112,7 +112,7 @@ final class ShareViewController: UIViewController {
 @MainActor
 final class ShareModel: ObservableObject {
   enum State {
-    case loading, noText, unreadable, noKey, locked, translating
+    case loading, noText, unreadable, noKey, noSettings, locked, translating
     case result(String)
     case failure(TranslationError)
   }
@@ -120,6 +120,8 @@ final class ShareModel: ObservableObject {
   let shared: Shared
   let provider: Provider
   let modelName: String
+  /// The base URL of the OpenAI-compatible API.
+  let baseURL: String
   let mode: TranslationMode
   let customTarget: String
   let theme: String
@@ -143,6 +145,7 @@ final class ShareModel: ObservableObject {
     shared = Shared(stored: settings["langria-ui-language"])
     provider = Provider(rawValue: settings["langria-provider"] ?? "") ?? .openai
     modelName = settings[provider.modelKey].flatMap { $0.isEmpty ? nil : $0 } ?? provider.defaultModel
+    baseURL = Provider.normalizedBaseURL(settings[Provider.baseURLKey] ?? "")
     mode = TranslationMode(rawValue: settings["langria-mode"] ?? "") ?? .faithful
     customTarget = (settings["langria-target-custom"] ?? "").trimmingCharacters(in: .whitespaces)
     theme = settings["langria-theme"] ?? ""
@@ -194,16 +197,22 @@ final class ShareModel: ObservableObject {
   func translate() {
     guard !source.isEmpty else { return }
     guard let keys else { state = .locked; return }
-    guard let key = keys[provider.rawValue], !key.isEmpty else { state = .noKey; return }
+    let key = keys[provider.rawValue] ?? ""
+    if provider == .compatible {
+      guard !baseURL.isEmpty, !modelName.isEmpty else { state = .noSettings; return }
+    } else if key.isEmpty {
+      state = .noKey
+      return
+    }
     speaker.stop()
     pending?.cancel()
     state = .translating
-    let typed = Translator(provider: provider, model: modelName, key: key, language: target == Shared.customTarget ? customTarget : target, mode: mode)
+    let typed = Translator(provider: provider, model: modelName, key: key, language: target == Shared.customTarget ? customTarget : target, mode: mode, baseURL: baseURL)
     let text = source, custom = target == Shared.customTarget
     pending = Task { [weak self] in
       do {
         // A language typed in under "Other" is settled into one name first (see Translator).
-        let translator = custom ? Translator(provider: typed.provider, model: typed.model, key: typed.key, language: await typed.resolvedLanguage(), mode: typed.mode) : typed
+        let translator = custom ? Translator(provider: typed.provider, model: typed.model, key: typed.key, language: await typed.resolvedLanguage(), mode: typed.mode, baseURL: typed.baseURL) : typed
         try Task.checkCancellation()
         let result = try await translator.translate(text).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !Task.isCancelled else { return }

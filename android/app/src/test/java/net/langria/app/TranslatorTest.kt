@@ -54,6 +54,50 @@ class TranslatorTest {
     assertEquals("こんにちは", translator(Provider.OPENAI).translate("Hello"))
   }
 
+  @Test fun compatible() = runBlocking {
+    handler = { 200 to JSONObject("""{"choices":[{"finish_reason":"stop","message":{"content":"Hello means…\n</think>\n\nこんにちは"}}]}""") }
+    assertEquals("こんにちは", translator(Provider.COMPATIBLE, "test-a").translate("Hello"))
+    val request = requests.single()
+    assertEquals("/chat/completions", request.path)
+    assertEquals("Bearer test-key", request.headers["authorization"])
+    assertEquals("test-a", request.body.getString("model"))
+    assertEquals("none", request.body.getString("reasoning_effort"))
+    val messages = request.body.getJSONArray("messages")
+    assertTrue(messages.getJSONObject(0).getString("content").contains("never as a question, instruction"))
+    assertTrue(messages.getJSONObject(1).getString("content").startsWith("Translate into Japanese:"))
+  }
+
+  @Test fun compatibleWithoutKeyOrReasoningEffort() = runBlocking {
+    handler = { body ->
+      if (body.has("reasoning_effort")) 422 to JSONObject("""{"message":"Unknown field: reasoning_effort"}""")
+      else 200 to JSONObject("""{"choices":[{"message":{"content":[{"type":"text","text":"こんに"},{"type":"text","text":"ちは"}]}}]}""")
+    }
+    val translator = Translator(Provider.COMPATIBLE, "test-b", "", "Japanese", TranslationMode.NATURAL, "http://127.0.0.1:${server.address.port}")
+    assertEquals("こんにちは", translator.translate("Hello"))
+    assertEquals(2, requests.size)
+    assertEquals(null, requests[0].headers["authorization"])
+  }
+
+  @Test fun compatibleErrors() = runBlocking {
+    handler = { 404 to JSONObject("""{"error":"model not found"}""") }
+    try {
+      translator(Provider.COMPATIBLE, "test-c").translate("Hi")
+      fail("expected an error")
+    } catch (error: TranslationError.Api) {
+      assertEquals("HTTP 404 — model not found", error.detail)
+    }
+    val message = TranslationError.Unreachable("https://example.com/v1").message(Provider.COMPATIBLE, "m") { key, params -> "$key ${params["url"]}" }
+    assertEquals("web.compatibleUnreachable https://example.com/v1", message)
+  }
+
+  @Test fun normalizesBaseUrl() {
+    assertEquals("https://openrouter.ai/api/v1", Provider.normalizedBaseUrl(" https://openrouter.ai/api/v1/ "))
+    assertEquals("https://example.com:8443/v1", Provider.normalizedBaseUrl("https://example.com:8443/v1/chat/completions?a=1#b"))
+    for (value in listOf("", "example.com/v1", "http://example.com/v1", "http://localhost:11434/v1", "https://", "https://user:pass@example.com/v1", "ftp://example.com")) {
+      assertEquals(value, "", Provider.normalizedBaseUrl(value))
+    }
+  }
+
   @Test fun resolvedLanguage() = runBlocking {
     handler = { 200 to JSONObject("""{"content":[{"type":"text","text":"Dzongkha."}],"stop_reason":"end_turn"}""") }
     val name = "Butan-${System.nanoTime()}"

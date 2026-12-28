@@ -109,6 +109,13 @@ if (!window.__langriaLoaded) {
     framesTimer = setTimeout(() => chrome.runtime.sendMessage({ type: 'translateFrames' }).catch(() => {}), 300);
   }
 
+  // One character is usually a symbol or a mark, but a Han character can be a
+  // whole word (旅, 食 in a menu). One that follows a digit, like the 月 of
+  // <b>12</b>月, only makes sense with it and is left alone.
+  function isLoneWord(node, text) {
+    return /^\p{Script=Han}$/u.test(text) && !/\d\s*$/.test((node.previousSibling || node.parentNode.previousSibling)?.textContent ?? '');
+  }
+
   function alreadyInTarget(text, target) {
     // Only skips text that is clearly in the target already: kana is only
     // used in Japanese, while plain Latin letters are shared by many
@@ -192,7 +199,7 @@ if (!window.__langriaLoaded) {
         const text = node.data.trim();
         // A copy of our own translation; restoring puts its original back.
         if (sources.has(text)) { copies.add(node); return NodeFilter.FILTER_REJECT; }
-        if (text.length < 2 || !/\p{L}/u.test(text) || alreadyInTarget(text, target)) return NodeFilter.FILTER_REJECT;
+        if ((text.length < 2 && !isLoneWord(node, text)) || !/\p{L}/u.test(text) || alreadyInTarget(text, target)) return NodeFilter.FILTER_REJECT;
         return shouldSkipElement(elementOf(node)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
       }
     });

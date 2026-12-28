@@ -10,11 +10,14 @@ struct SettingsView: View {
   @State private var editing: Provider = .openai
   @State private var key = ""
   @State private var modelName = ""
+  @State private var baseURL = ""
   @State private var showKey = false
   @State private var error = ""
   /// The key and model as stored, to tell whether the fields were changed.
   @State private var savedKey = ""
   @State private var savedModel = ""
+  @State private var savedBaseURL = ""
+  @State private var baseURLError = false
   @State private var justSaved = false
   /// Set while asking whether to drop unsaved changes: the provider to switch
   /// to, or nil when closing the settings.
@@ -27,9 +30,23 @@ struct SettingsView: View {
           Picker(shared.t("popup.aiService"), selection: Binding(get: { editing }, set: { next in
             if hasChanges { leaving = .some(next) } else { editing = next }
           })) {
-            ForEach(Provider.allCases) { Text($0.name).tag($0) }
+            ForEach(Provider.allCases) { Text($0.shortTitle(shared.t)).tag($0) }
           }
           .pickerStyle(.segmented)
+          // Wider than the other rows, so that the four names fit on small iPhones.
+          .listRowInsets(EdgeInsets(top: 10, leading: 8, bottom: 10, trailing: 8))
+          if editing == .compatible {
+            VStack(alignment: .leading, spacing: 4) {
+              TextField(shared.t("web.baseUrl"), text: $baseURL, prompt: Text(verbatim: "https://example.com/v1"))
+                .keyboardType(.URL)
+                .textContentType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .font(.body.monospaced())
+                .accessibilityLabel(shared.t("web.baseUrl"))
+              if baseURLError { Text(shared.t("ios.baseUrlInvalid")).font(.footnote).foregroundStyle(.red) }
+            }
+          }
           HStack {
             Group {
               if showKey { TextField(placeholder, text: $key) } else { SecureField(placeholder, text: $key) }
@@ -38,13 +55,13 @@ struct SettingsView: View {
             .autocorrectionDisabled()
             .font(.body.monospaced())
             .disabled(model.keys == nil)
-            .accessibilityLabel("\(shared.t("settings.apiKey")) \(editing.name)")
+            .accessibilityLabel("\(shared.t("settings.apiKey")) \(title)")
             Button(shared.t(showKey ? "settings.hide" : "settings.show")) { showKey.toggle() }
               .buttonStyle(.borderless)
               .disabled(model.keys == nil)
           }
           LabeledContent(shared.t("settings.model")) {
-            TextField(editing.defaultModel, text: $modelName)
+            TextField(editing == .compatible ? shared.t("web.compatibleModelPlaceholder") : editing.defaultModel, text: $modelName)
               .multilineTextAlignment(.trailing)
               .textInputAutocapitalization(.never)
               .autocorrectionDisabled()
@@ -55,18 +72,21 @@ struct SettingsView: View {
               .disabled(!hasChanges)
             Spacer()
             if justSaved {
-              Label(shared.t("web.savedProvider", ["name": editing.name]), systemImage: "checkmark.circle.fill")
+              Label(shared.t("web.savedProvider", ["name": title]), systemImage: "checkmark.circle.fill")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .transition(.opacity)
             }
           }
           .animation(.easeOut(duration: 0.2), value: justSaved)
-          Link(shared.t("ios.getKey", ["name": editing.name]), destination: editing.keysURL)
+          if let keys = editing.keysURL { Link(shared.t("ios.getKey", ["name": title]), destination: keys) }
         } header: {
-          Text("\(shared.t("settings.apiKey")) · \(editing.name)")
+          Text(editing == .compatible ? title : "\(shared.t("settings.apiKey")) · \(title)")
         } footer: {
-          Text(shared.t("ios.settingsDescription"))
+          VStack(alignment: .leading, spacing: 6) {
+            if editing == .compatible { Text(verbatim: shared.t("ios.baseUrlHint")) }
+            Text(shared.t("ios.settingsDescription"))
+          }
         }
 
         Section {
@@ -138,17 +158,20 @@ struct SettingsView: View {
         Button(shared.t("settings.save")) { leave(saving: true) }
         Button(shared.t("vault.cancel"), role: .cancel) { leaving = nil }
       } message: {
-        Text(shared.t("ios.unsavedMessage", ["name": editing.name]))
+        Text(shared.t("ios.unsavedMessage", ["name": title]))
       }
       .onChange(of: key) { _, _ in justSaved = false }
       .onChange(of: modelName) { _, _ in justSaved = false }
+      .onChange(of: baseURL) { _, _ in justSaved = false; baseURLError = false }
       .onAppear { editing = model.provider; fill(); Screenshots.ready() }
       .onChange(of: editing) { _, _ in fill() }
       .onChange(of: model.keys) { _, _ in fill() }
     }
   }
 
-  private var placeholder: String { shared.t(model.keys == nil ? "settings.lockedPlaceholder" : "settings.keyPlaceholder") }
+  private var title: String { editing.title(shared.t) }
+
+  private var placeholder: String { shared.t(model.keys == nil ? "settings.lockedPlaceholder" : editing == .compatible ? "web.compatibleKeyPlaceholder" : "settings.keyPlaceholder") }
 
   private var version: String {
     let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -158,8 +181,10 @@ struct SettingsView: View {
   private func fill() {
     savedKey = model.keys?[editing.rawValue] ?? ""
     savedModel = model.model(for: editing)
+    savedBaseURL = model.baseURL
     key = savedKey
     modelName = savedModel
+    baseURL = savedBaseURL
     error = ""
   }
 
@@ -172,13 +197,19 @@ struct SettingsView: View {
 
   private var hasChanges: Bool {
     (model.keys != nil && trimmedKey != savedKey) || effectiveModel != savedModel
+      || (editing == .compatible && baseURL.trimmingCharacters(in: .whitespacesAndNewlines) != savedBaseURL)
   }
 
   /// Saves and stays on the settings, so other services can be set up too.
   @discardableResult
   private func save() -> Bool {
+    let address = Provider.normalizedBaseURL(baseURL)
+    if editing == .compatible && address.isEmpty && !baseURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      baseURLError = true
+      return false
+    }
     do {
-      try model.save(key: trimmedKey, model: modelName, for: editing)
+      try model.save(key: trimmedKey, model: modelName, baseURL: address, for: editing)
       fill()
       justSaved = true
       return true
