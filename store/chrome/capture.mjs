@@ -1,8 +1,9 @@
 // Regenerates the Chrome Web Store images in store/chrome/images/ from the real
 // extension: screenshots (1280x800), promo tiles (440x280, 1400x560) and the
-// store icon (128x128), in English and Japanese. Light versions of the
-// selection and layout slides, for the project page in light mode, go to
-// assets/site/.
+// store icon (128x128), in English and Japanese. The store takes these exact
+// sizes only, so the screens in them are captured at 3x and scaled down to stay
+// sharp. The selection and layout slides also go to assets/site/ for the
+// project page, light and dark, at twice the size (2560x1600).
 //
 //   node store/chrome/capture.mjs
 //
@@ -50,7 +51,7 @@ const copy = {
   en: {
     pageLang: 'ja', target: 'English', ui: 'en',
     hero: ['Translate the whole page', 'with the AI you choose'],
-    heroSub: 'ChatGPT, Claude or Gemini — using your own API key.',
+    heroSub: 'ChatGPT, Claude or Gemini — using your own API key. Point at a paragraph to see the original.',
     bubble: ['Translate just a selection', 'Right-click selected text for a quick translation in a bubble.'],
     compare: ['Same layout, new language', 'Only the text changes. Switch back to the original at any time (Alt+Shift+T).'],
     options: ['Your keys stay in your browser', 'Requests go straight to the AI service. Encrypt keys with a passkey or passphrase.'],
@@ -64,7 +65,7 @@ const copy = {
   ja: {
     pageLang: 'en', target: 'Japanese', ui: 'ja',
     hero: ['表示中のページを', '選んだAIで丸ごと翻訳'],
-    heroSub: 'ChatGPT・Claude・Gemini を、自分のAPIキーで。',
+    heroSub: 'ChatGPT・Claude・Gemini を、<br>自分のAPIキーで。<br>マウスを乗せると原文も読めます。',
     bubble: ['選択した部分だけを翻訳', '文字を選んで右クリックすると、吹き出しで訳文を表示します。'],
     compare: ['レイアウトはそのまま', '文章だけを差し替えます。いつでも原文に戻せます（Alt+Shift+T）。'],
     options: ['APIキーはブラウザの中だけに', 'サーバーを経由せず各AIサービスへ直接送信。パスキーやパスフレーズで暗号化できます。'],
@@ -85,11 +86,12 @@ function demoPage(lang) {
   html { scrollbar-width:none; }
   body { margin:0; font:18px/1.8 Georgia, "Noto Serif JP", "Noto Sans JP", serif; color:#2b2622; background:#fbf8f3; }
   header { display:flex; justify-content:space-between; align-items:center; padding:18px 48px; border-bottom:1px solid #e7dfd3; font-family:Manrope, "Noto Sans JP", sans-serif; }
-  .site { font-weight:800; font-size:20px; letter-spacing:.02em; } nav { display:flex; gap:28px; font-size:15px; color:#6c6157; }
+  .site { font-weight:800; font-size:20px; letter-spacing:.02em; } .site, nav { white-space:nowrap; } nav { display:flex; gap:28px; font-size:15px; color:#6c6157; }
   main { max-width:720px; margin:0 auto; padding:44px 24px 80px; }
-  h1 { font-size:42px; line-height:1.25; margin:0 0 10px; } h2 { font-size:26px; margin:36px 0 8px; }
+  h1 { font-size:42px; line-height:1.25; margin:0 0 10px; text-wrap:balance; } h2 { font-size:26px; margin:36px 0 8px; }
   .byline { font:14px Manrope, "Noto Sans JP", sans-serif; color:#8a7e72; margin:0 0 28px; }
   .photo { height:150px; border-radius:14px; margin:0 0 28px; background:linear-gradient(120deg,#c9784a,#e9b872 45%,#7f9a6b); }
+  @media (max-width:500px) { header { padding:18px 24px; } nav { gap:20px; } }
 </style></head><body>
 <header><span class="site">${article.site[i]}</span><nav>${article.nav.map((pair) => `<span>${pair[i]}</span>`).join('')}</nav></header>
 <main><h1>${article.title[i]}</h1><p class="byline">${article.byline[i]}</p><div class="photo"></div>
@@ -99,6 +101,11 @@ ${article.paragraphs.map(p).join('')}<h2>${article.heading[i]}</h2>${article.mor
 function allPairs() {
   return [article.site, ...article.nav, article.title, article.byline, ...article.paragraphs, article.heading, ...article.more];
 }
+
+// Shown at roughly these widths in the images, so the text stays readable.
+const articleSize = { width: 860, height: 538 }, wideSize = { width: 960, height: 600 };
+// Where the pointer rested on the translated page to bring up the original, by locale.
+const pointers = {};
 
 const png = async (file) => `data:image/png;base64,${(await readFile(file)).toString('base64')}`;
 
@@ -140,6 +147,7 @@ async function main() {
   const context = await chromium.launchPersistentContext(userData, {
     headless: false,
     colorScheme: 'light',
+    deviceScaleFactor: 3,
     args: ['--headless=new', `--disable-extensions-except=${ext}`, `--load-extension=${ext}`]
   });
   const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
@@ -169,7 +177,7 @@ async function main() {
     const pageUrl = `${base}?lang=${c.pageLang}`;
 
     const page = await context.newPage();
-    await page.setViewportSize({ width: 1200, height: 750 });
+    await page.setViewportSize(articleSize);
     await page.goto(pageUrl);
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(500);
@@ -178,9 +186,11 @@ async function main() {
 
     // Selection bubble on the original page.
     // Scrolled so the bubble opens below the selection, as it usually does.
+    await page.setViewportSize(wideSize);
+    await page.waitForTimeout(300);
     await page.evaluate(() => {
       const paragraph = document.querySelectorAll('main p:not(.byline)')[1];
-      window.scrollTo(0, paragraph.getBoundingClientRect().top + window.scrollY - 230);
+      window.scrollTo(0, paragraph.getBoundingClientRect().top + window.scrollY - 130);
       const range = document.createRange();
       range.selectNodeContents(paragraph);
       getSelection().removeAllRanges(); getSelection().addRange(range);
@@ -198,6 +208,7 @@ async function main() {
 
     // Whole-page translation.
     await page.keyboard.press('Escape');
+    await page.setViewportSize(articleSize);
     await page.evaluate(() => getSelection().removeAllRanges());
     await sw.evaluate(async (url) => {
       const [tab] = await chrome.tabs.query({ url });
@@ -206,6 +217,16 @@ async function main() {
     await page.waitForFunction((title) => document.querySelector('h1').textContent === title, article.title[c.pageLang === 'en' ? 1 : 0]);
     await page.waitForTimeout(800);
     await page.screenshot({ path: shot('after') });
+    const pointer = pointers[locale] = await page.evaluate(() => {
+      const rect = document.querySelector('main p:not(.byline)').getBoundingClientRect();
+      return { x: rect.left + 60, y: rect.top + 20 };
+    });
+    await page.mouse.move(pointer.x, pointer.y);
+    await page.waitForSelector('langria-original', { state: 'attached' });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: shot('hover') });
+    await page.mouse.move(2, 2);
+    await page.waitForSelector('langria-original', { state: 'detached' });
     await page.setViewportSize({ width: 460, height: 560 });
     await page.waitForTimeout(300); // Right after a resize, the shot can mix both sizes.
     await page.screenshot({ path: shot('after-narrow') });
@@ -213,7 +234,7 @@ async function main() {
     await popupShot(page, pageUrl, shot('popup'));
 
     const options = await context.newPage();
-    await options.setViewportSize({ width: 1200, height: 750 });
+    await options.setViewportSize(wideSize);
     await options.goto(`chrome-extension://${extId}/options.html`);
     await options.addStyleTag({ content: 'html { scrollbar-width:none; }' });
     await options.waitForTimeout(600);
@@ -228,10 +249,13 @@ async function main() {
   }
 
   // Compose the store images.
-  const composer = await context.newPage();
+  const browser = await chromium.launch();
+  const composers = {};
+  for (const scale of [1, 2]) composers[scale] = await browser.newPage({ deviceScaleFactor: scale });
   // The SVG, not icon-128.png, which has transparent padding around the artwork.
   const icon = `data:image/svg+xml;base64,${(await readFile(join(root, 'extension', 'icons', 'icon.svg'))).toString('base64')}`;
-  const render = async (width, height, body, file, transparent = false, dir = out) => {
+  const render = async (width, height, body, file, { transparent = false, dir = out, scale = 1 } = {}) => {
+    const composer = composers[scale];
     await composer.setViewportSize({ width, height });
     await composer.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body style="width:${width}px;height:${height}px">${body}</body></html>`);
     await composer.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((img) => img.decode())]));
@@ -240,24 +264,29 @@ async function main() {
   };
   await mkdir(siteOut, { recursive: true });
   const frame = (src, extra = '') => `<div class="window ${extra}"><div class="chrome"><i></i><i></i><i></i><span class="url"></span></div><img src="${src}"></div>`;
+  // Screenshots leave the pointer out, so it is drawn where it was.
+  const zoom = 730 / articleSize.width;
+  const cursor = ({ x, y }) => `<svg class="cursor" style="left:${x * zoom}px;top:${30 + y * zoom}px" viewBox="0 0 16 24"><path d="M1 1v18l4.5-4 3 7 3-1.3-3-6.7H15z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
   const brand = `<img class="mark" src="${icon}" alt="">Langria`;
 
-  await render(128, 128, `<img src="${icon}" style="width:96px;height:96px;margin:16px;display:block">`, 'store-icon-128.png', true);
+  await render(128, 128, `<img src="${icon}" style="width:96px;height:96px;margin:16px;display:block">`, 'store-icon-128.png', { transparent: true });
 
   for (const [locale, c] of Object.entries(copy)) {
     const s = async (name) => png(join(shots, `${locale}-${name}.png`));
-    const [before, after, bubble, popup, options, popupStart, key, afterNarrow] = await Promise.all(['before', 'after', 'bubble', 'popup', 'options', 'popup-start', 'key', 'after-narrow'].map(s));
+    const [before, after, hover, bubble, popup, options, popupStart, key, afterNarrow] = await Promise.all(['before', 'after', 'hover', 'bubble', 'popup', 'options', 'popup-start', 'key', 'after-narrow'].map(s));
     const lang = `lang="${locale}"`;
 
     await render(1280, 800, `<div class="slide" ${lang}><div class="caption"><div class="brand">${brand}</div><h1>${c.hero[0]}<br><em>${c.hero[1]}</em></h1><p>${c.heroSub}</p></div>
-      <div class="stage">${frame(after, 'hero')}<img class="popup" src="${popup}"></div></div>`, `${locale}-1-page.png`);
+      <div class="stage">${frame(hover, 'hero')}${cursor(pointers[locale])}<img class="popup" src="${popup}"></div></div>`, `${locale}-1-page.png`);
     const selection = (theme) => `<div class="slide wide ${theme}" ${lang}><div class="caption top"><h1>${c.bubble[0]}</h1><p>${c.bubble[1]}</p></div>${frame(bubble, 'center')}</div>`;
     const layout = (theme) => `<div class="slide wide ${theme}" ${lang}><div class="caption top"><h1>${c.compare[0]}</h1><p>${c.compare[1]}</p></div>
       <div class="pair"><figure>${frame(before)}<figcaption>${c.before}</figcaption></figure><figure>${frame(after)}<figcaption>${c.after}</figcaption></figure></div></div>`;
     await render(1280, 800, selection(''), `${locale}-2-selection.png`);
     await render(1280, 800, layout(''), `${locale}-3-layout.png`);
-    await render(1280, 800, selection('light'), `${locale}-extension-selection-light.png`, false, siteOut);
-    await render(1280, 800, layout('light'), `${locale}-extension-layout-light.png`, false, siteOut);
+    for (const theme of ['light', 'dark']) {
+      await render(1280, 800, selection(theme), `${locale}-extension-selection-${theme}.png`, { dir: siteOut, scale: 2 });
+      await render(1280, 800, layout(theme), `${locale}-extension-layout-${theme}.png`, { dir: siteOut, scale: 2 });
+    }
     await render(1280, 800, `<div class="slide wide" ${lang}><div class="caption top"><h1>${c.options[0]}</h1><p>${c.options[1]}</p></div>${frame(options, 'center')}</div>`, `${locale}-4-settings.png`);
 
     const step = (n, img) => `<figure><figcaption><b>${n + 1}</b>${c.steps[n]}</figcaption><div class="shot"><img src="${img}"></div></figure>`;
@@ -269,6 +298,7 @@ async function main() {
       <div class="stage">${frame(after, 'hero')}<img class="popup" src="${popup}"></div></div>`, `${locale}-promo-marquee-1400x560.png`);
   }
 
+  await browser.close();
   await context.close();
   server.close();
   await Promise.all([shots, ext, userData].map((dir) => rm(dir, { recursive: true, force: true })));
@@ -281,6 +311,7 @@ const css = `
   [lang="ja"] { font-family:"Noto Sans JP", Manrope, sans-serif; }
   .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:22px; } .brand.big { font-size:34px; gap:12px; }
   .mark { width:32px; height:32px; border-radius:8px; box-shadow:0 0 0 1px #2a3233; } .big .mark { width:48px; height:48px; border-radius:11px; }
+  h1, p { word-break:auto-phrase; }
   h1 { margin:0; font-weight:800; letter-spacing:-.01em; } em { font-style:normal; color:#c8f859; }
   .caption p, .tile p { color:#cbd1cd; margin:0; }
   .window { border-radius:12px; overflow:hidden; background:#fff; border:1px solid #2a3233; box-shadow:0 30px 80px rgba(0,0,0,.5); }
@@ -291,6 +322,7 @@ const css = `
   [lang="ja"].slide:not(.wide) h1 { font-size:40px; line-height:1.4; }
   .slide .stage { position:absolute; left:500px; top:110px; width:730px; } .slide .stage .hero { width:730px; }
   .stage .popup { position:absolute; width:290px; right:-24px; top:250px; border-radius:14px; border:1px solid #2a3233; box-shadow:0 30px 70px rgba(0,0,0,.6); }
+  .cursor { position:absolute; width:18px; height:27px; }
   .caption.top { text-align:center; padding:52px 80px 0; display:flex; flex-direction:column; gap:12px; } .caption.top h1 { font-size:40px; } .caption.top p { font-size:19px; }
   .window.center { width:960px; margin:40px auto 0; }
   .pair { display:flex; gap:28px; justify-content:center; margin-top:64px; } .pair figure { margin:0; width:590px; display:flex; flex-direction:column; align-items:center; gap:14px; }
@@ -302,10 +334,12 @@ const css = `
   .steps figcaption { display:flex; align-items:center; gap:12px; font-weight:700; font-size:19px; min-height:34px; }
   .steps figcaption b { width:34px; height:34px; flex:none; border-radius:50%; display:grid; place-items:center; background:#c8f859; color:#111516; font-size:18px; }
   .steps .shot { height:440px; border-radius:12px; overflow:hidden; border:1px solid #2a3233; background:#f5f6f2; box-shadow:0 30px 80px rgba(0,0,0,.5); }
+  /* Kept off the neighbor, which would look dirty with it. */
+  .pair .window, .steps .shot { box-shadow:0 30px 40px -18px rgba(0,0,0,.6); } .light .pair .window { box-shadow:0 30px 40px -18px rgba(22,26,23,.25); }
   .steps .shot img { display:block; width:100%; }
   .marquee > div:first-child { position:absolute; left:72px; top:0; bottom:0; width:500px; display:flex; flex-direction:column; justify-content:center; gap:24px; }
   .marquee h1 { font-size:44px; line-height:1.25; } .marquee p { margin:0; font-size:19px; line-height:1.6; color:#cbd1cd; } .marquee .stage { position:absolute; left:740px; top:70px; width:760px; } .marquee .stage .hero { width:760px; }
-  .marquee .stage .popup { width:250px; right:auto; left:-60px; top:170px; }
+  .marquee .stage .popup { width:250px; right:auto; left:-130px; top:215px; }
   .slide.light { background:radial-gradient(1200px 600px at 85% 110%, #e1edc6 0%, transparent 60%), #f5f6f2; color:#161a17; }
   .light .caption p { color:#5c6660; } .light .pair figcaption { color:#5f8a1a; }
   .light .window { border-color:#dde2d9; box-shadow:0 30px 80px rgba(22,26,23,.16); }

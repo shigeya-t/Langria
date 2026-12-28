@@ -15,9 +15,6 @@ cp -R docs/. "$out/"
 cp extension/icons/icon.svg "$out/favicon.svg"
 cp extension/icons/icon-32.png "$out/favicon-32.png"
 mkdir -p "$out/images"
-for locale in en ja; do
-  for shot in 2-selection 3-layout; do cp "store/chrome/images/$locale-$shot.png" "$out/images/"; done
-done
 # Google's official Chrome Web Store badges, unmodified (English only; the bordered one for dark pages).
 cp assets/chrome-web-store/plain.png "$out/images/chrome-web-store.png"
 cp assets/chrome-web-store/border.png "$out/images/chrome-web-store-border.png"
