@@ -4,9 +4,7 @@ import android.app.Application
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -20,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.edit
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
@@ -64,16 +63,18 @@ class MainActivity : ComponentActivity() {
   private val holder: AppHolder by viewModels()
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    // Before the first frame, so older Android versions draw edge to edge from
-    // the start too; the effect below only matches the bars to the chosen theme.
-    enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    // Android 15 always draws edge to edge; this is for older versions, before
+    // the first frame. The rest is in themes.xml. Not enableEdgeToEdge(): it
+    // calls the bar color setters that Android 15 deprecated, which Google
+    // Play reports.
+    WindowCompat.setDecorFitsSystemWindows(window, false)
     if (savedInstanceState == null) receive(intent)
     setContent {
       val dark = when (holder.theme) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
       LaunchedEffect(dark) {
-        val style = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-        enableEdgeToEdge(style, style)
+        // Icons that show on the chosen theme's background.
+        WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
       }
       LangriaTheme(dark) {
         var showSettings by rememberSaveable { mutableStateOf(false) }

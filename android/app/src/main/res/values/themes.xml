@@ -3,5 +3,10 @@
   <!-- Compose draws the app; this only sets the window before it starts. -->
   <style name="Theme.Langria" parent="android:Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">@color/background</item>
+    <!-- Draws behind the bars and the camera cutout before Android 15, which always does. -->
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+    <item name="android:enforceNavigationBarContrast">false</item>
+    <item name="android:windowLayoutInDisplayCutoutMode">always</item>
   </style>
 </resources>

@@ -31,6 +31,10 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
@@ -40,7 +44,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -102,6 +107,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
@@ -150,12 +156,18 @@ fun ContentScreen(model: AppModel, ads: Ads, onOpenSettings: () -> Unit) {
     },
     // Under the page rather than in it, so the panes keep their height. The
     // keyboard covers it while typing, instead of pushing it up beside the keys.
-    bottomBar = { if (ads.ready) BannerAd(Modifier.navigationBarsPadding()) },
+    bottomBar = {
+      val insets = WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+      if (ads.ready) BannerAd(Modifier.windowInsetsPadding(insets))
+    },
   ) { padding ->
     val typing = WindowInsets.isImeVisible
     // The banner's (or navigation bar's) space, or the keyboard's when that is taller.
     val bottom = WindowInsets.ime.union(WindowInsets(bottom = padding.calculateBottomPadding()))
-    Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).windowInsetsPadding(bottom)) {
+    // The sides are for a phone on its side: the camera cutout, and the buttons of 3-button navigation.
+    val direction = LocalLayoutDirection.current
+    val edges = PaddingValues(start = padding.calculateStartPadding(direction), top = padding.calculateTopPadding(), end = padding.calculateEndPadding(direction))
+    Box(Modifier.fillMaxSize().padding(edges).windowInsetsPadding(bottom)) {
       // The panes share the screen and their text scrolls inside them, so the
       // text being typed and its translation stay in view together. Only a
       // screen too short for that (a small phone with the keyboard up) scrolls
