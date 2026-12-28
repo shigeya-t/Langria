@@ -30,7 +30,7 @@ export function targetLanguageName(settings) {
 }
 
 // `target` left empty means LangriaI18n.defaultTarget(), which follows the UI language.
-export const defaults = { provider: 'openai', mode: 'faithful', target: '', customTarget: '', apiKeys: {}, models: {}, compatibleUrl: '', rateLimits: {}, rateLimitsVersion: 0, uiLanguage: '' };
+export const defaults = { provider: 'openai', mode: 'faithful', target: '', customTarget: '', apiKeys: {}, models: {}, compatibleUrl: '', rateLimits: {}, rateLimitsVersion: 0, uiLanguage: '', hoverOriginal: true };
 
 // The base URL of the OpenAI-compatible API, without a trailing slash or
 // /chat/completions, or '' when not allowed: https, or http only on this

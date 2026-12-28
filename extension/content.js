@@ -164,6 +164,7 @@ if (!window.__langriaLoaded) {
 
   function collectTree(tree, target) {
     observer?.observe(tree, { childList: true, subtree: true });
+    listenHover(tree);
     return collectTextNodes(tree, target);
   }
 
@@ -236,15 +237,21 @@ if (!window.__langriaLoaded) {
     pumpTimer = setTimeout(pump, 120);
   }
 
+  // Rects inside a frame are relative to the frame; this shifts them into the page.
+  function frameOffset(doc) {
+    const offset = { left: 0, top: 0 };
+    for (let view = doc.defaultView; view && view !== window && view.frameElement; view = view.parent) {
+      const rect = view.frameElement.getBoundingClientRect();
+      offset.left += rect.left; offset.top += rect.top;
+    }
+    return offset;
+  }
+
   function distanceFromViewport(node) {
     const rect = elementOf(node)?.getBoundingClientRect();
     if (!rect) return Infinity;
-    let { top, bottom } = rect;
-    // Rects inside a frame are relative to the frame; shift them into the page.
-    for (let view = node.ownerDocument.defaultView; view && view !== window && view.frameElement; view = view.parent) {
-      const offset = view.frameElement.getBoundingClientRect().top;
-      top += offset; bottom += offset;
-    }
+    const offset = frameOffset(node.ownerDocument).top;
+    const top = rect.top + offset, bottom = rect.bottom + offset;
     if (bottom < 0) return -bottom;
     if (top > window.innerHeight) return top - window.innerHeight;
     return 0;
@@ -277,6 +284,15 @@ if (!window.__langriaLoaded) {
     if (!originals.has(node)) originals.set(node, original);
     node.data = leading + translated.trim() + trailing;
     sources.set(translated.trim(), (originals.get(node) || original).trim());
+  }
+
+  // The original of a node that still holds our translation, or null.
+  function originalOf(node) {
+    const text = node.data.trim();
+    if (!sources.has(text)) return null; // The page has changed it since.
+    if (originals.has(node)) return originals.get(node);
+    if (!copies.has(node)) return null;
+    return node.data.match(/^\s*/)[0] + sources.get(text) + node.data.match(/\s*$/)[0];
   }
 
   function pump() {
@@ -321,6 +337,7 @@ if (!window.__langriaLoaded) {
       }, 300);
     });
     observer.observe(document.body, { childList: true, subtree: true });
+    listenHover(document.body);
   }
 
   function stopWatching() {
@@ -363,14 +380,13 @@ if (!window.__langriaLoaded) {
 
   function restorePage() {
     generation++;
+    hideOriginal();
     stopWatching();
     for (const [node, text] of originals) if (node.isConnected) node.data = text;
     originals.clear();
     for (const node of copies) {
-      const text = node.data.trim();
-      if (!node.isConnected || !sources.has(text)) continue;
-      const leading = node.data.match(/^\s*/)[0], trailing = node.data.match(/\s*$/)[0];
-      node.data = leading + sources.get(text) + trailing;
+      const text = node.isConnected ? originalOf(node) : null;
+      if (text !== null) node.data = text;
     }
     copies.clear();
     sources.clear();
@@ -380,6 +396,162 @@ if (!window.__langriaLoaded) {
     }
     setState({ status: 'idle', done: 0, total: 0, error: '' });
     return overall();
+  }
+
+  // ---- Original text on hover ----------------------------------------------
+
+  // Resting the pointer on translated text shows the original of the whole
+  // paragraph: links and bold text split it into many nodes, and a fragment
+  // alone is hard to compare. On unless turned off in the popup.
+  const HOVER_DELAY = 500;
+  const HOVER_SLACK = 6; // Covers the gaps between lines, which no text rect includes.
+  let hoverEnabled = true;
+  let hoverEvent = null; // Last event handled, so an outer tree does not handle it again.
+  let hoverTimer = null;
+  let tipHost = null;
+  let tipBlock = null; // What the tip shows; see blockAt().
+  chrome.storage.local.get('hoverOriginal').then(({ hoverOriginal }) => { hoverEnabled = hoverOriginal !== false; }, () => {});
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !changes.hoverOriginal) return;
+    hoverEnabled = changes.hoverOriginal.newValue !== false;
+    if (!hoverEnabled) hideOriginal();
+  });
+
+  // `tree` is a document's body or a shadow root. Shadow roots need listeners
+  // of their own, since events are retargeted to the host outside them.
+  // Adding the same listener again has no effect.
+  function listenHover(tree) {
+    const root = tree.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? tree : tree.ownerDocument;
+    root.addEventListener('mousemove', onHover, { passive: true });
+    root.addEventListener('mouseover', onHover, { passive: true }); // Entering a frame gives no mousemove.
+    root.addEventListener('scroll', hideOriginal, { capture: true, passive: true });
+    if (root === tree) return;
+    root.addEventListener('mousedown', hideOriginal, true);
+    root.addEventListener('keydown', hideOriginal, true);
+    root.documentElement.addEventListener('mouseleave', hideOriginal);
+  }
+
+  function onHover(event) {
+    if (event === hoverEvent) return;
+    hoverEvent = event;
+    clearTimeout(hoverTimer);
+    if (!hoverEnabled || event.buttons || !originals.size) { hideOriginal(); return; }
+    const root = event.target.getRootNode(), { clientX: x, clientY: y } = event;
+    if (tipBlock) {
+      const block = blockAt(root, x, y);
+      if (block ? block.element === tipBlock.element : root === tipBlock.root && within(tipBlock.rect, x, y)) return;
+      hideOriginal();
+    }
+    hoverTimer = setTimeout(() => showOriginal(blockAt(root, x, y), x, y), HOVER_DELAY);
+  }
+
+  const within = (rect, x, y) => x >= rect.left && x <= rect.right && y >= rect.top - HOVER_SLACK && y <= rect.bottom + HOVER_SLACK;
+
+  function textRects(node) {
+    const range = node.ownerDocument.createRange();
+    range.selectNodeContents(node);
+    return [...range.getClientRects()];
+  }
+
+  // The paragraph whose text is at a point. Looks below the topmost element
+  // too, because a card's link often covers its text with an empty layer, but
+  // not below anything that hides what is under it.
+  function blockAt(root, x, y) {
+    for (const element of root.elementsFromPoint?.(x, y) || []) {
+      if (isOwnUi(element)) return null;
+      const node = [...element.childNodes].find((child) => child.nodeType === Node.TEXT_NODE && child.data.trim() && textRects(child).some((rect) => within(rect, x, y)));
+      if (node) return blockOf(node, root);
+      const { backgroundColor, backgroundImage } = getComputedStyle(element);
+      if (backgroundImage !== 'none' || !/^rgba\(.*, 0\)$/.test(backgroundColor) || /^(img|video|canvas|iframe)$/i.test(element.localName)) return null;
+    }
+    return null;
+  }
+
+  // The closest ancestor that is not inline, with the text laid out in it.
+  function blockOf(node, root) {
+    let element = node.parentNode;
+    while (element.nodeType === Node.ELEMENT_NODE && element.parentNode && /^(inline|contents|ruby.*)$/.test(getComputedStyle(element).display)) element = element.parentNode;
+    const nodes = [];
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode(child) {
+        if (child.nodeType === Node.TEXT_NODE || child.localName === 'br') return NodeFilter.FILTER_ACCEPT;
+        // Blocks inside this one are paragraphs of their own.
+        return /^(inline|contents|ruby)/.test(getComputedStyle(child).display) && !/^(textarea|select|svg)$/i.test(child.localName) ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_REJECT;
+      }
+    });
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    const rects = nodes.filter((child) => child.nodeType === Node.TEXT_NODE && child.data.trim()).flatMap(textRects);
+    const rect = {
+      left: Math.min(...rects.map((item) => item.left)), right: Math.max(...rects.map((item) => item.right)),
+      top: Math.min(...rects.map((item) => item.top)), bottom: Math.max(...rects.map((item) => item.bottom))
+    };
+    return { element, root, nodes, rect };
+  }
+
+  // The original of a block, or '' when none of its text was changed.
+  function originalText({ nodes }) {
+    let changed = false;
+    const text = nodes.map((node) => {
+      if (node.nodeType !== Node.TEXT_NODE) return '\n';
+      const original = originalOf(node) ?? node.data;
+      if (original.trim() !== node.data.trim()) changed = true;
+      const parent = elementOf(node);
+      return parent && getComputedStyle(parent).whiteSpace.startsWith('pre') ? original : original.replace(/\s+/g, ' ');
+    }).join('');
+    return changed ? text.replace(/ *\n */g, '\n').replace(/ {2,}/g, ' ').trim() : '';
+  }
+
+  function showOriginal(block, x, y) {
+    if (!block || bubbleHost?.isConnected) return;
+    const text = originalText(block);
+    if (!text) return;
+    if (!tipHost) {
+      tipHost = document.createElement('langria-original');
+      tipHost.attachShadow({ mode: 'open' }).innerHTML = `
+        <style>
+          :host { all: initial; position: fixed; z-index: 2147483647; pointer-events: none; }
+          .card { width: max-content; max-width: min(480px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 14px 12px; border-radius: 12px; background: #171c1d; color: #edf0ea; border: 1px solid #2a3233; box-shadow: 0 12px 36px rgba(0,0,0,.35); font: 14px/1.6 "Noto Sans JP", system-ui, sans-serif; }
+          .head { margin-bottom: 6px; color: #8f9894; font: 700 11px/1 system-ui, sans-serif; letter-spacing: .04em; }
+          .body { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+          @media (prefers-color-scheme: light) { .card { background: #fff; color: #161a17; border-color: #dde2d9; box-shadow: 0 12px 36px rgba(0,0,0,.18); } .head { color: #69726c; } }
+        </style>
+        <div class="card" role="tooltip"><div class="head"></div><div class="body" dir="auto"></div></div>`;
+    }
+    const shadow = tipHost.shadowRoot;
+    const card = shadow.querySelector('.card'), body = shadow.querySelector('.body');
+    shadow.querySelector('.head').textContent = t('ext.original');
+    body.textContent = text;
+    body.style.webkitLineClamp = '';
+    tipHost.style.left = tipHost.style.top = '0';
+    document.documentElement.appendChild(tipHost);
+    tipBlock = block;
+
+    // Clear of the paragraph when there is room, so both can be read side by
+    // side; otherwise next to the pointer, cut to the space there.
+    const offset = frameOffset(block.element.ownerDocument);
+    const { width, height } = card.getBoundingClientRect();
+    const above = block.rect.top + offset.top - 8, below = block.rect.bottom + offset.top + 8;
+    const pointer = y + offset.top;
+    let top;
+    if (below >= 0 && below + height <= window.innerHeight - 8) top = below;
+    else if (above <= window.innerHeight && above - height >= 8) top = above - height;
+    else {
+      const under = pointer < window.innerHeight / 2;
+      const room = (under ? window.innerHeight - pointer : pointer) - 32;
+      if (height > room) {
+        const lineHeight = parseFloat(getComputedStyle(body).lineHeight);
+        body.style.webkitLineClamp = Math.max(1, Math.floor((room - (height - body.offsetHeight)) / lineHeight));
+      }
+      top = under ? pointer + 24 : pointer - 24 - card.offsetHeight;
+    }
+    tipHost.style.top = `${top}px`;
+    tipHost.style.left = `${Math.max(8, Math.min(x + offset.left - 40, document.documentElement.clientWidth - width - 8))}px`;
+  }
+
+  function hideOriginal() {
+    clearTimeout(hoverTimer);
+    tipBlock = null;
+    tipHost?.remove();
   }
 
   // ---- Selection translation bubble ----------------------------------------
@@ -462,6 +634,7 @@ if (!window.__langriaLoaded) {
     const selected = (text || window.getSelection()?.toString() || '').trim();
     if (!selected) return;
     await languageReady;
+    hideOriginal();
     hideBubble();
     showBubble(t('status.translating'), { loading: true });
     const response = await chrome.runtime.sendMessage({ type: 'translateText', text: selected });

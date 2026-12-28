@@ -142,6 +142,7 @@ async function init() {
   fillSelect($('#targetSelect'), [...Object.keys(targetLanguages).map((key) => [key, LangriaI18n.languageLabel(key)]), [customTarget, t('target.other')]], settings.target);
   $('#customTarget').value = settings.customTarget;
   $('#customTarget').hidden = settings.target !== customTarget;
+  $('#hoverOriginal').checked = settings.hoverOriginal;
   renderProvider(settings);
   await connectToTab();
   if (pageState) renderProvider(settings);
@@ -154,6 +155,8 @@ async function init() {
     await chrome.storage.local.set({ mode: $('#modeSelect').value });
     retranslate();
   });
+  // Pages already translated follow this at once (content.js watches it).
+  $('#hoverOriginal').addEventListener('change', () => chrome.storage.local.set({ hoverOriginal: $('#hoverOriginal').checked }));
   let retranslateTimer;
   $('#targetSelect').addEventListener('change', async () => {
     const target = $('#targetSelect').value;
