@@ -40,6 +40,18 @@ App Store Connect の各欄に貼り付けるテキストと、質問への回�
 
 ### このバージョンの最新情報（4000）
 
+#### 1.4.2
+
+```text
+英語:
+- Fixed Claude sometimes leaving some paragraphs of a long text untranslated
+- A language typed under "Other" is now settled on one language name reliably with more AI models
+
+日本語:
+- Claude で長い文章を翻訳すると、一部の段落が原文のまま残ることがある問題を直しました
+- 「その他」で入力した翻訳先の言語名を1つに決める処理が、より多くの AI モデルで確実に働くようにしました
+```
+
 #### 1.4.1
 
 ```text

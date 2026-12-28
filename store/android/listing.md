@@ -246,6 +246,21 @@ SDK を更新したら、上の Google の案内を見直して、変わって�
 
 ## リリースノート（各版の「このリリースの新機能」、500）
 
+### versionCode 8（1.3.1）
+
+```text
+<en-US>
+- Fixed Claude sometimes leaving some paragraphs of a long text untranslated
+- A language typed under "Other" is now settled on one language name reliably with more AI models
+- If a Gemini model isn't available on the free tier, Langria now explains why and what to do
+</en-US>
+<ja-JP>
+- Claude で長い文章を翻訳すると、一部の段落が原文のまま残ることがある問題を直しました
+- 「その他」で入力した翻訳先の言語名を1つに決める処理が、より多くの AI モデルで確実に働くようにしました
+- 選んだ Gemini のモデルが無料枠で使えないとき、その理由と対処を案内するようにしました
+</ja-JP>
+```
+
 ### versionCode 7（1.3）
 
 ```text
