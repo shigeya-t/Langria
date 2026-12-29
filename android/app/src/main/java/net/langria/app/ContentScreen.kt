@@ -469,8 +469,8 @@ private fun OutputPane(model: AppModel, modifier: Modifier, onOpenSettings: () -
             LaunchedEffect(pane) { while (now < pane.until) { delay(1000); now = System.currentTimeMillis() } }
             val seconds = ((pane.until - now + 999) / 1000).toInt()
             if (seconds > 0) {
-              val params = arrayOf("name" to pane.provider.title(shared::t), "limit" to pane.perMinute?.toString().orEmpty(), "seconds" to seconds.toString())
-              Text(shared.t(if (pane.perMinute == null) "limit.wait" else "limit.waitCount", *params), scrolling, color = MaterialTheme.colorScheme.onSurfaceVariant)
+              val params = arrayOf("name" to pane.provider.title(shared::t), "model" to pane.model, "limit" to pane.perMinute?.toString().orEmpty(), "seconds" to seconds.toString())
+              Text(shared.t(if (pane.busy) "limit.waitBusy" else if (pane.perMinute == null) "limit.wait" else "limit.waitCount", *params), scrolling, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else CircularProgressIndicator(Modifier.align(Alignment.Center).size(32.dp))
           }
           is Pane.Result -> androidx.compose.foundation.text.selection.SelectionContainer(scrolling) {

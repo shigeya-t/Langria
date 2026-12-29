@@ -339,12 +339,12 @@ struct ContentView: View {
       .frame(maxWidth: .infinity, minHeight: translationMinHeight - 10)
     case .translating:
       ProgressView().frame(maxWidth: .infinity, minHeight: translationMinHeight - 10)
-    case .waiting(let until, let perMinute, let provider):
+    case .waiting(let until, let perMinute, let busy, let provider, let model):
       // Counts down the wait; once it is over, the text is being sent again.
       TimelineView(.periodic(from: .now, by: 1)) { context in
         let seconds = Int(until.timeIntervalSince(context.date).rounded(.up))
         if seconds > 0 {
-          Text(shared.t(perMinute == nil ? "limit.wait" : "limit.waitCount", ["name": provider.title(shared.t), "limit": perMinute.map(String.init) ?? "", "seconds": String(seconds)]))
+          Text(shared.t(busy ? "limit.waitBusy" : perMinute == nil ? "limit.wait" : "limit.waitCount", ["name": provider.title(shared.t), "model": model, "limit": perMinute.map(String.init) ?? "", "seconds": String(seconds)]))
             .foregroundStyle(.orange)
         } else {
           ProgressView().frame(maxWidth: .infinity, minHeight: translationMinHeight - 10)

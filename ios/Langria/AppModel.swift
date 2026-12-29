@@ -7,8 +7,8 @@ enum Pane {
   case empty, translating, noKey, noTarget, locked
   /// The OpenAI-compatible API has no base URL or model name yet.
   case noSettings
-  /// Waiting out a per-minute limit until `until`, then sending again.
-  case waiting(until: Date, perMinute: Int?, provider: Provider)
+  /// Waiting out a per-minute limit, or a busy model, until `until`, then sending again.
+  case waiting(until: Date, perMinute: Int?, busy: Bool, provider: Provider, model: String)
   case result(String)
   case failure(TranslationError, Provider, String)
 }
@@ -188,10 +188,10 @@ final class AppModel: ObservableObject {
         translator = Translator(provider: provider, model: model, key: key, language: await translator.resolvedLanguage(), mode: mode, baseURL: baseURL)
         guard request == latestRequest else { return }
       }
-      translator.onWait = { [weak self] until, perMinute in
+      translator.onWait = { [weak self] until, perMinute, busy in
         await MainActor.run {
           guard let self, request == self.latestRequest else { return }
-          self.pane = .waiting(until: until, perMinute: perMinute, provider: provider)
+          self.pane = .waiting(until: until, perMinute: perMinute, busy: busy, provider: provider, model: model)
         }
       }
       let result = try await translator.translate(text)

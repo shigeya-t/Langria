@@ -13,8 +13,10 @@ import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URI
 import java.net.URLEncoder
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.util.Locale
 import java.util.Collections
@@ -80,6 +82,10 @@ sealed class TranslationError : Exception() {
   data class RateLimit(val waitSeconds: Double?, val perMinute: Int?, val detail: String) : TranslationError()
   /** Gemini's per-day quota is used up; it resets at midnight Pacific time. */
   data class DailyLimit(val limit: Int?, val detail: String) : TranslationError()
+  /** OpenRouter's daily limit, shared by all its free models, is used up. */
+  data class DailyLimitOpenRouter(val reset: Instant, val detail: String) : TranslationError()
+  /** A 429 from the provider serving the model: it is out of the capacity all users share, so not a limit of the user's own. */
+  data class Busy(val waitSeconds: Double?, val detail: String) : TranslationError()
   /** The model is not on Gemini's free tier (limit 0) and the key's Cloud project has no billing; a Gemini app subscription does not count. */
   data class FreeTier(val detail: String) : TranslationError()
   data object Truncated : TranslationError()
@@ -94,9 +100,9 @@ sealed class TranslationError : Exception() {
   /** What would fix it: the key or model in Settings, sending it again, or neither (the model's own answer). */
   val remedy: Remedy get() = when (this) {
     is Api -> if (status in setOf(400, 401, 403, 404)) Remedy.SETTINGS else Remedy.RETRY
-    is RateLimit -> Remedy.RETRY
+    is RateLimit, is Busy -> Remedy.RETRY
     // Another model or service is the way on until the quota resets.
-    is DailyLimit, is FreeTier -> Remedy.SETTINGS
+    is DailyLimit, is DailyLimitOpenRouter, is FreeTier -> Remedy.SETTINGS
     Truncated, is Blocked -> Remedy.NONE
     Empty, Network, is Unreachable, Timeout, is Unexpected -> Remedy.RETRY
   }
@@ -116,10 +122,10 @@ sealed class TranslationError : Exception() {
     }
     is RateLimit -> "${t("error.rateLimit", emptyMap())}\n\n${t("error.detail", mapOf("detail" to detail.ifEmpty { t("error.noDetail", emptyMap()) }))}"
     is FreeTier -> "${t("error.freeTier", mapOf("name" to provider.title(t), "model" to model))}\n\n${t("error.detail", mapOf("detail" to detail.ifEmpty { t("error.noDetail", emptyMap()) }))}"
+    is Busy -> "${t("error.modelBusy", mapOf("model" to model))}\n\n${t("error.detail", mapOf("detail" to detail.ifEmpty { t("error.noDetail", emptyMap()) }))}"
+    is DailyLimitOpenRouter -> "${t("error.dailyLimitOpenRouter", mapOf("reset" to resetTime(reset, t)))}\n\n${t("error.detail", mapOf("detail" to detail.ifEmpty { t("error.noDetail", emptyMap()) }))}"
     is DailyLimit -> {
-      val locale = Locale.forLanguageTag(t("limit.locale", emptyMap()))
-      val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMdjmm")
-      val reset = java.time.format.DateTimeFormatter.ofPattern(pattern, locale).format(nextPacificMidnight().withZoneSameInstant(ZoneId.systemDefault()))
+      val reset = resetTime(nextPacificMidnight().toInstant(), t)
       val params = mapOf("name" to provider.title(t), "model" to model, "limit" to limit?.toString().orEmpty(), "reset" to reset)
       "${t(if (limit == null) "error.dailyLimit" else "error.dailyLimitCount", params)}\n\n${t("error.detail", mapOf("detail" to detail.ifEmpty { t("error.noDetail", emptyMap()) }))}"
     }
@@ -131,7 +137,15 @@ sealed class TranslationError : Exception() {
     is Blocked -> t("error.blocked", mapOf("name" to provider.title(t), "reason" to reason))
     is Unexpected -> detail.ifEmpty { t("error.unexpected", emptyMap()) }
   }
+
+  private fun resetTime(reset: Instant, t: (String, Map<String, String>) -> String): String {
+    val locale = Locale.forLanguageTag(t("limit.locale", emptyMap()))
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMdjmm")
+    return java.time.format.DateTimeFormatter.ofPattern(pattern, locale).format(reset.atZone(ZoneId.systemDefault()))
+  }
 }
+
+fun nextUtcMidnight(now: Instant = Instant.now()): Instant = LocalDate.ofInstant(now, ZoneOffset.UTC).plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant()
 
 fun nextPacificMidnight(now: ZonedDateTime = ZonedDateTime.now()): ZonedDateTime {
   val zone = ZoneId.of("America/Los_Angeles")
@@ -153,10 +167,11 @@ class Translator(
   /** The API's origin, or the base URL of the OpenAI-compatible API; the tests point it at a local server. */
   private val origin: String = defaultOrigin(provider),
   /**
-   * Called before waiting out a per-minute limit, with when the wait ends
-   * (epoch milliseconds) and the limit. Without it a 429 is reported at once.
+   * Called before waiting out a per-minute limit or a busy model, with when the
+   * wait ends (epoch milliseconds), the limit and whether the model is busy.
+   * Without it a 429 is reported at once.
    */
-  private val onWait: (suspend (Long, Int?) -> Unit)? = null,
+  private val onWait: (suspend (Long, Int?, Boolean) -> Unit)? = null,
 ) {
   companion object {
     /** "provider:model" that rejected the low-thinking settings with a 400. */
@@ -199,7 +214,7 @@ class Translator(
   }
 
   /**
-   * Waits out a per-minute limit for as long as the service asks (up to a
+   * Waits out a per-minute limit or a busy model for as long as the service asks (up to a
    * minute) and sends the text again. Same as `retryRateLimit` in app.js.
    */
   private suspend fun callRetrying(text: String, fast: Boolean, again: Boolean = false): String {
@@ -207,12 +222,16 @@ class Translator(
     while (true) {
       try {
         return call(text, fast, again)
-      } catch (error: TranslationError.RateLimit) {
-        val wait = error.waitSeconds
+      } catch (error: TranslationError) {
+        val wait = when (error) {
+          is TranslationError.RateLimit -> error.waitSeconds
+          is TranslationError.Busy -> error.waitSeconds
+          else -> null
+        }
         if (onWait == null || wait == null || wait > 60 || attempt >= 2) throw error
         attempt++
         val millis = (wait * 1000).toLong()
-        onWait.invoke(System.currentTimeMillis() + millis, error.perMinute)
+        onWait.invoke(System.currentTimeMillis() + millis, (error as? TranslationError.RateLimit)?.perMinute, error is TranslationError.Busy)
         delay(millis)
       }
     }
@@ -393,7 +412,7 @@ class Translator(
       val json = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
       val error = json.optJSONObject("error")
       val detail = if (provider == Provider.COMPATIBLE) compatibleDetail(status, json, text) else error?.optString("message").orEmpty()
-      if (status == 429) throw rateLimitError(error, detail, connection.getHeaderField("Retry-After"))
+      if (status == 429) throw rateLimitError(provider, error, detail, connection::getHeaderField)
       if (status !in 200..299) throw TranslationError.Api(status, detail)
       json
     } catch (error: IOException) {
@@ -411,19 +430,50 @@ class Translator(
  * RetryInfo detail ("23s"); the others send Retry-After (seconds). A per-day
  * quota is reported at once, as it does not come back within a wait.
  */
-private fun rateLimitError(error: JSONObject?, detail: String, retryAfter: String?): TranslationError {
+private fun rateLimitError(provider: Provider, error: JSONObject?, detail: String, sentHeader: (String) -> String?): TranslationError {
   val details = error?.optJSONArray("details").objects()
   val violations = details.firstOrNull { it.optString("@type").endsWith("QuotaFailure") }?.optJSONArray("violations").objects()
   val quotaValue = { item: JSONObject -> item.optString("quotaValue").toIntOrNull() }
   if (violations.any { it.optString("quotaMetric").contains("free_tier", ignoreCase = true) && quotaValue(it) == 0 }) return TranslationError.FreeTier(detail)
   violations.firstOrNull { it.optString("quotaId").contains("PerDay", ignoreCase = true) }?.let { return TranslationError.DailyLimit(quotaValue(it), detail) }
-  val header = retryAfter?.trim()?.toDoubleOrNull() ?: 0.0
+  if (provider == Provider.COMPATIBLE) openRouterLimit(error, detail, sentHeader)?.let { return it }
+  val header = sentHeader("Retry-After")?.trim()?.toDoubleOrNull() ?: 0.0
   val delay = details.firstOrNull { it.optString("@type").endsWith("RetryInfo") }?.optString("retryDelay")?.removeSuffix("s")?.toDoubleOrNull() ?: 0.0
   val wait = if (header > 0) header else delay
   val perMinute = violations
     .filter { it.optString("quotaMetric").contains("requests", ignoreCase = true) && it.optString("quotaId").contains("PerMinute", ignoreCase = true) }
     .mapNotNull(quotaValue).filter { it > 0 }.minOrNull()
   return TranslationError.RateLimit(wait.takeIf { it > 0 }, perMinute, detail)
+}
+
+/**
+ * OpenRouter says whose limit a 429 is in error.metadata.limit_source, and when
+ * its own limits for free models reset in X-RateLimit-Reset (Unix time in ms,
+ * repeated in metadata.headers). null for any other 429. Same as
+ * `openRouterLimit` in app.js.
+ */
+private fun openRouterLimit(error: JSONObject?, detail: String, sentHeader: (String) -> String?): TranslationError? {
+  val metadata = error?.optJSONObject("metadata") ?: return null
+  val headers = metadata.optJSONObject("headers")
+  val header = { name: String ->
+    val value = sentHeader(name) ?: headers?.keys()?.asSequence()?.firstOrNull { it.equals(name, ignoreCase = true) }?.let(headers::optString)
+    value?.trim()?.toDoubleOrNull() ?: 0.0
+  }
+  val source = listOf(metadata.opt("limit_source"), error.opt("message"), metadata.opt("raw")).filterIsInstance<String>().joinToString(" ")
+  val now = System.currentTimeMillis()
+  val reset = header("X-RateLimit-Reset").toLong()
+  val retryAfter = listOf(header("Retry-After"), metadata.optDouble("retry_after_seconds", 0.0)).firstOrNull { it > 0 }
+  return when {
+    Regex("openrouter_free_tier_daily|free-models-per-day").containsMatchIn(source) ->
+      TranslationError.DailyLimitOpenRouter(if (reset > now) Instant.ofEpochMilli(reset) else nextUtcMidnight(), detail)
+    Regex("openrouter_free_tier_per_minute|free-models-per-min").containsMatchIn(source) -> {
+      // A second past the reset, and never over a minute if the clocks differ.
+      val wait = retryAfter ?: if (reset > 0) ((reset - now).coerceAtLeast(0) / 1000.0 + 1).coerceAtMost(60.0) else null
+      TranslationError.RateLimit(wait, header("X-RateLimit-Limit").toInt().takeIf { it > 0 }, detail)
+    }
+    Regex("upstream_provider_shared_pool|rate-limited upstream").containsMatchIn(source) -> TranslationError.Busy(retryAfter, detail)
+    else -> null
+  }
 }
 
 /**
@@ -454,7 +504,10 @@ private fun chatCompletionText(content: Any?): String {
  */
 private fun compatibleDetail(status: Int, json: JSONObject, raw: String): String {
   val error = json.opt("error")
-  val detail = ((error as? String) ?: ((error as? JSONObject)?.opt("message") as? String) ?: (json.opt("message") as? String)).orEmpty()
+  val message = ((error as? String) ?: ((error as? JSONObject)?.opt("message") as? String) ?: (json.opt("message") as? String)).orEmpty()
+  // OpenRouter puts what the provider behind it said in metadata.raw.
+  val reason = ((error as? JSONObject)?.optJSONObject("metadata")?.opt("raw") as? String).orEmpty().trim().take(300)
+  val detail = listOf(message, reason).filter { it.isNotEmpty() }.joinToString(": ")
     .ifEmpty { raw.take(20_000).replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim().take(300) }
   return "HTTP $status${if (detail.isEmpty()) "" else " — $detail"}"
 }

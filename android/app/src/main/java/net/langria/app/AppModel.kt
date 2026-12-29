@@ -29,8 +29,8 @@ import java.util.Locale
 sealed interface Pane {
   data object Empty : Pane
   data object Translating : Pane
-  /** Waiting out a per-minute limit until `until` (epoch milliseconds), then sending again. */
-  data class Waiting(val until: Long, val perMinute: Int?, val provider: Provider) : Pane
+  /** Waiting out a per-minute limit, or a busy model, until `until` (epoch milliseconds), then sending again. */
+  data class Waiting(val until: Long, val perMinute: Int?, val busy: Boolean, val provider: Provider, val model: String) : Pane
   data object NoKey : Pane
   /** The OpenAI-compatible API has no base URL or model name yet. */
   data object NoSettings : Pane
@@ -278,8 +278,8 @@ class AppModel(private val context: Context, val shared: Shared, private val sco
       // A language typed in under "Other" is settled into one name first (see Translator).
       val resolved = if (target == Shared.CUSTOM_TARGET) Translator(provider, model, key, language, mode, origin).resolvedLanguage() else language
       if (request != latestRequest) return
-      val onWait: suspend (Long, Int?) -> Unit = { until, perMinute ->
-        withContext(Dispatchers.Main) { if (request == latestRequest) pane = Pane.Waiting(until, perMinute, provider) }
+      val onWait: suspend (Long, Int?, Boolean) -> Unit = { until, perMinute, busy ->
+        withContext(Dispatchers.Main) { if (request == latestRequest) pane = Pane.Waiting(until, perMinute, busy, provider, model) }
       }
       val result = Translator(provider, model, key, resolved, mode, origin, onWait).translate(text).trim()
       if (request != latestRequest) return

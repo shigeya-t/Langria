@@ -233,24 +233,45 @@ function retryAfterMs(response, data) {
   return seconds > 0 ? seconds * 1000 : null;
 }
 
+// OpenRouter says whose limit a 429 is in error.metadata.limit_source, and when
+// its own limits for free models reset in X-RateLimit-Reset (Unix time in ms,
+// repeated in metadata.headers). The daily one is shared by all free models and
+// resets at midnight UTC. `busy` means the provider serving the model is out of
+// the capacity all users share, which only sometimes says how long to wait.
+function openRouterLimit(response, data) {
+  const metadata = data.error?.metadata || {};
+  const header = (name) => Number(response.headers.get(name) || Object.entries(metadata.headers || {}).find(([key]) => key.toLowerCase() === name)?.[1]) || 0;
+  const source = [metadata.limit_source, data.error?.message, metadata.raw].filter((value) => typeof value === 'string').join(' ');
+  const now = Date.now(), reset = header('x-ratelimit-reset');
+  const retryAfter = (header('retry-after') || Number(metadata.retry_after_seconds) || 0) * 1000 || null;
+  if (/openrouter_free_tier_daily|free-models-per-day/.test(source)) return { dailyReset: new Date(reset > now ? reset : new Date(now).setUTCHours(24, 0, 0, 0)) };
+  if (/openrouter_free_tier_per_minute|free-models-per-min/.test(source)) {
+    // A second past the reset, and never over a minute if the clocks differ.
+    return { perMinute: header('x-ratelimit-limit') || null, retryAfter: retryAfter || (reset ? Math.min(Math.max(reset - now, 0) + 1000, 60000) : null) };
+  }
+  return { busy: /upstream_provider_shared_pool|rate-limited upstream/.test(source), perMinute: null, retryAfter };
+}
+
 function nextPacificMidnight(now = new Date()) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hourCycle: 'h23', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(now).map((part) => [part.type, Number(part.value)]));
   const elapsed = ((parts.hour * 60 + parts.minute) * 60 + parts.second) * 1000 + now.getMilliseconds();
   return new Date(now.getTime() + 86400000 - elapsed);
 }
 
-function friendlyApiError(status, message, daily, freeTier) {
+const resetTime = (date) => date.toLocaleString(t('limit.locale'), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+function friendlyApiError(status, message, { daily, freeTier, dailyReset, busy }) {
   const name = providerConfig().name;
-  if (freeTier) return `${t('error.freeTier', { name, model: currentModel() })}\n\n${t('error.detail', { detail: message || t('error.noDetail') })}`;
-  if (daily) {
-    const reset = nextPacificMidnight().toLocaleString(t('limit.locale'), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    return `${t(daily.limit ? 'error.dailyLimitCount' : 'error.dailyLimit', { name, model: currentModel(), limit: daily.limit, reset })}\n\n${t('error.detail', { detail: message || t('error.noDetail') })}`;
-  }
+  const withDetail = (summary) => `${summary}\n\n${t('error.detail', { detail: message || t('error.noDetail') })}`;
+  if (dailyReset) return withDetail(t('error.dailyLimitOpenRouter', { reset: resetTime(dailyReset) }));
+  if (busy) return withDetail(t('error.modelBusy', { model: currentModel() }));
+  if (freeTier) return withDetail(t('error.freeTier', { name, model: currentModel() }));
+  if (daily) return withDetail(t(daily.limit ? 'error.dailyLimitCount' : 'error.dailyLimit', { name, model: currentModel(), limit: daily.limit, reset: resetTime(nextPacificMidnight()) }));
   const summary = status === 401 || status === 403 ? t('error.auth', { name })
     : status === 429 ? t('error.rateLimit')
     : status === 400 || status === 404 ? t('error.model', { model: currentModel() })
     : t('error.http', { name, status });
-  return `${summary}\n\n${t('error.detail', { detail: message || t('error.noDetail') })}`;
+  return withDetail(summary);
 }
 
 function isNetworkError(error) { return error instanceof TypeError && /fetch/i.test(error.message); }
@@ -343,23 +364,29 @@ function echoed(text, result, language) {
 // Keeps the HTTP status and the service's own message so the caller can
 // react to specific API rejections.
 class ApiError extends Error {
-  constructor(status, detail, { daily = null, freeTier = false, retryAfter = null, perMinute = null } = {}) {
-    super(friendlyApiError(status, detail, daily, freeTier));
-    Object.assign(this, { status, detail: detail || '', daily, freeTier, retryAfter, perMinute });
+  constructor(status, detail, limit = {}) {
+    super(friendlyApiError(status, detail, limit));
+    const { retryAfter = null, perMinute = null, busy = false } = limit;
+    Object.assign(this, { status, detail: detail || '', retryAfter, perMinute, busy });
   }
 }
 
 // Some OpenAI-compatible servers send the error as a plain string.
 function errorMessage(data) {
-  return typeof data.error === 'string' ? data.error : data.error?.message || (typeof data.message === 'string' ? data.message : '');
+  if (typeof data.error === 'string') return data.error;
+  // OpenRouter puts what the provider behind it said in metadata.raw.
+  const reason = typeof data.error?.metadata?.raw === 'string' ? data.error.metadata.raw.trim().slice(0, 300) : '';
+  return [data.error?.message || (typeof data.message === 'string' ? data.message : ''), reason].filter(Boolean).join(': ');
 }
 
-function apiError(response, data) {
-  const message = errorMessage(data);
+function apiError(response, data, message = errorMessage(data)) {
   if (response.status !== 429) return new ApiError(response.status, message);
-  const retryAfter = retryAfterMs(response, data);
   if (freeTierUnavailable(data)) return new ApiError(429, message, { freeTier: true });
-  return new ApiError(429, message, { daily: dailyQuota(data), retryAfter, perMinute: perMinuteQuota(data, retryAfter) });
+  const daily = dailyQuota(data);
+  if (daily) return new ApiError(429, message, { daily });
+  const limit = provider === 'compatible' ? openRouterLimit(response, data) : {};
+  const retryAfter = limit.retryAfter || retryAfterMs(response, data);
+  return new ApiError(429, message, { ...limit, retryAfter, perMinute: limit.perMinute || perMinuteQuota(data, retryAfter) });
 }
 
 // Chat Completions content is a string, or with some servers an array of parts.
@@ -385,7 +412,7 @@ async function retryRateLimit(request, send) {
     try {
       return await send();
     } catch (error) {
-      if (!(error instanceof ApiError) || error.status !== 429 || error.daily || error.freeTier || !error.retryAfter || error.retryAfter > MAX_LIMIT_WAIT_MS || attempt >= MAX_LIMIT_RETRIES || request !== latestRequest) throw error;
+      if (!(error instanceof ApiError) || error.status !== 429 || !error.retryAfter || error.retryAfter > MAX_LIMIT_WAIT_MS || attempt >= MAX_LIMIT_RETRIES || request !== latestRequest) throw error;
       await waitOutLimit(request, error);
       if (request !== latestRequest) throw error;
     }
@@ -393,7 +420,7 @@ async function retryRateLimit(request, send) {
 }
 
 function waitOutLimit(request, error) {
-  const until = Date.now() + error.retryAfter, name = providerConfig().name;
+  const until = Date.now() + error.retryAfter, name = providerConfig().name, model = currentModel();
   return new Promise((resolve) => {
     const tick = () => {
       const seconds = Math.ceil((until - Date.now()) / 1000);
@@ -403,7 +430,7 @@ function waitOutLimit(request, error) {
         resolve();
         return;
       }
-      output(t(error.perMinute ? 'limit.waitCount' : 'limit.wait', { name, limit: error.perMinute, seconds }));
+      output(t(error.busy ? 'limit.waitBusy' : error.perMinute ? 'limit.waitCount' : 'limit.wait', { name, model, limit: error.perMinute, seconds }));
     };
     const timer = setInterval(tick, 1000);
     tick();
@@ -434,7 +461,7 @@ async function callProvider(key, model, language, text, fast, again, prompt) {
     if (!response.ok) {
       // Servers differ in how they report errors, so the status and whatever came back are shown.
       const detail = errorMessage(data) || raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
-      throw apiError(response, { ...data, error: { message: `HTTP ${response.status}${detail ? ` — ${detail}` : ''}` } });
+      throw apiError(response, data, `HTTP ${response.status}${detail ? ` — ${detail}` : ''}`);
     }
     const choice = data.choices?.[0];
     if (choice?.finish_reason === 'length') throw new Error(t('error.truncated'));
