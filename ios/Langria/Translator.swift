@@ -84,6 +84,11 @@ enum TranslationError: Error {
   case rateLimit(wait: TimeInterval?, perMinute: Int?, detail: String)
   /// Gemini's per-day quota is used up; it resets at midnight Pacific time.
   case dailyLimit(limit: Int?, detail: String)
+  /// OpenRouter's daily limit, shared by all its free models, is used up.
+  case dailyLimitOpenRouter(reset: Date, detail: String)
+  /// A 429 from the provider serving the model: it is out of the capacity all
+  /// users share, so not a limit of the user's own.
+  case busy(wait: TimeInterval?, detail: String)
   /// The model is not on Gemini's free tier (limit 0) and the key's Cloud
   /// project has no billing; a Gemini app subscription does not count.
   case freeTier(detail: String)
@@ -103,9 +108,9 @@ enum TranslationError: Error {
   var remedy: Remedy {
     switch self {
     case .api(let status, _): [400, 401, 403, 404].contains(status) ? .settings : .retry
-    case .rateLimit: .retry
+    case .rateLimit, .busy: .retry
     // Another model or service is the way on until the quota resets.
-    case .dailyLimit, .freeTier: .settings
+    case .dailyLimit, .dailyLimitOpenRouter, .freeTier: .settings
     case .truncated, .blocked: .none
     case .empty, .network, .unreachable, .timeout, .unexpected: .retry
     }
@@ -125,11 +130,12 @@ enum TranslationError: Error {
       return "\(t("error.rateLimit", [:]))\n\n\(t("error.detail", ["detail": detail.isEmpty ? t("error.noDetail", [:]) : detail]))"
     case .freeTier(let detail):
       return "\(t("error.freeTier", ["name": name, "model": model]))\n\n\(t("error.detail", ["detail": detail.isEmpty ? t("error.noDetail", [:]) : detail]))"
+    case .busy(_, let detail):
+      return "\(t("error.modelBusy", ["model": model]))\n\n\(t("error.detail", ["detail": detail.isEmpty ? t("error.noDetail", [:]) : detail]))"
+    case .dailyLimitOpenRouter(let reset, let detail):
+      return "\(t("error.dailyLimitOpenRouter", ["reset": Self.resetTime(reset, t)]))\n\n\(t("error.detail", ["detail": detail.isEmpty ? t("error.noDetail", [:]) : detail]))"
     case .dailyLimit(let limit, let detail):
-      let formatter = DateFormatter()
-      formatter.locale = Locale(identifier: t("limit.locale", [:]))
-      formatter.setLocalizedDateFormatFromTemplate("MMMdjmm")
-      let params = ["name": name, "model": model, "limit": limit.map(String.init) ?? "", "reset": formatter.string(from: Self.nextPacificMidnight())]
+      let params = ["name": name, "model": model, "limit": limit.map(String.init) ?? "", "reset": Self.resetTime(Self.nextPacificMidnight(), t)]
       let summary = t(limit == nil ? "error.dailyLimit" : "error.dailyLimitCount", params)
       return "\(summary)\n\n\(t("error.detail", ["detail": detail.isEmpty ? t("error.noDetail", [:]) : detail]))"
     case .truncated: return t("error.truncated", [:])
@@ -144,6 +150,17 @@ enum TranslationError: Error {
 }
 
 extension TranslationError {
+  private static func resetTime(_ date: Date, _ t: (String, [String: String]) -> String) -> String {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: t("limit.locale", [:]))
+    formatter.setLocalizedDateFormatFromTemplate("MMMdjmm")
+    return formatter.string(from: date)
+  }
+
+  static func nextUTCMidnight(after now: Date = .now) -> Date {
+    Date(timeIntervalSince1970: (floor(now.timeIntervalSince1970 / 86400) + 1) * 86400)
+  }
+
   static func nextPacificMidnight(after now: Date = .now) -> Date {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
@@ -162,10 +179,10 @@ struct Translator {
   let mode: TranslationMode
   /// The base URL of the OpenAI-compatible API, normalized; unused by the others.
   var baseURL = ""
-  /// Called before waiting out a per-minute limit, with when the wait ends
-  /// and the limit. Without it a 429 is reported at once (the share sheet
-  /// and the watch).
-  var onWait: ((Date, Int?) async -> Void)? = nil
+  /// Called before waiting out a per-minute limit or a busy model, with when
+  /// the wait ends, the limit and whether the model is busy. Without it a 429
+  /// is reported at once (the share sheet and the watch).
+  var onWait: ((Date, Int?, Bool) async -> Void)? = nil
 
   static let maxLimitRetries = 2
   static let maxLimitWait: TimeInterval = 60
@@ -224,16 +241,23 @@ struct Translator {
     return resolved
   }
 
-  /// Waits out a per-minute limit for as long as the service asks (up to a
+  /// Waits out a per-minute limit or a busy model for as long as the service asks (up to a
   /// minute) and sends the text again. Same as `retryRateLimit` in app.js.
   private func callRetrying(_ text: String, fast: Bool, again: Bool = false) async throws -> String {
     var attempt = 0
     while true {
       do {
         return try await call(text, fast: fast, again: again)
-      } catch TranslationError.rateLimit(let wait?, let perMinute, _) where onWait != nil && wait <= Self.maxLimitWait && attempt < Self.maxLimitRetries {
+      } catch let error as TranslationError {
+        let wait: TimeInterval?, limit: Int?, busy: Bool
+        switch error {
+        case .rateLimit(let seconds, let perMinute, _): (wait, limit, busy) = (seconds, perMinute, false)
+        case .busy(let seconds, _): (wait, limit, busy) = (seconds, nil, true)
+        default: throw error
+        }
+        guard let onWait, let wait, wait <= Self.maxLimitWait, attempt < Self.maxLimitRetries else { throw error }
         attempt += 1
-        await onWait?(Date.now.addingTimeInterval(wait), perMinute)
+        await onWait(Date.now.addingTimeInterval(wait), limit, busy)
         try await Task.sleep(for: .seconds(wait))
       }
     }
@@ -357,11 +381,42 @@ struct Translator {
   /// back (JSON, plain text or HTML) are shown.
   private static func compatibleDetail(status: Int, json: [String: Any], data: Data) -> String {
     var detail = json["error"] as? String ?? (json["error"] as? [String: Any])?["message"] as? String ?? json["message"] as? String ?? ""
+    // OpenRouter puts what the provider behind it said in metadata.raw.
+    if let reason = ((json["error"] as? [String: Any])?["metadata"] as? [String: Any])?["raw"] as? String {
+      detail = [detail, String(reason.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300))].filter { !$0.isEmpty }.joined(separator: ": ")
+    }
     if detail.isEmpty {
       let raw = String(decoding: data.prefix(20000), as: UTF8.self).replacingOccurrences(of: "<[^>]*>", with: " ", options: .regularExpression).replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
       detail = String(raw.trimmingCharacters(in: .whitespaces).prefix(300))
     }
     return "HTTP \(status)\(detail.isEmpty ? "" : " — \(detail)")"
+  }
+
+  /// OpenRouter says whose limit a 429 is in error.metadata.limit_source, and
+  /// when its own limits for free models reset in X-RateLimit-Reset (Unix time
+  /// in ms, repeated in metadata.headers). nil for any other 429. Same as
+  /// `openRouterLimit` in app.js.
+  private static func openRouterLimit(_ error: [String: Any]?, response: HTTPURLResponse?, detail: String) -> TranslationError? {
+    guard let metadata = error?["metadata"] as? [String: Any] else { return nil }
+    let number = { (value: Any?) in (value as? String).flatMap(Double.init) ?? value as? Double ?? 0 }
+    let header = { (name: String) in
+      let sent = number(response?.value(forHTTPHeaderField: name))
+      return sent > 0 ? sent : number((metadata["headers"] as? [String: Any])?.first { $0.key.lowercased() == name.lowercased() }?.value)
+    }
+    let source = [metadata["limit_source"], error?["message"], metadata["raw"]].compactMap { $0 as? String }.joined(separator: " ")
+    let matches = { (pattern: String) in source.range(of: pattern, options: .regularExpression) != nil }
+    let reset = Date(timeIntervalSince1970: header("X-RateLimit-Reset") / 1000)
+    let retryAfter = [header("Retry-After"), number(metadata["retry_after_seconds"])].first { $0 > 0 }
+    if matches("openrouter_free_tier_daily|free-models-per-day") {
+      return .dailyLimitOpenRouter(reset: reset > .now ? reset : TranslationError.nextUTCMidnight(), detail: detail)
+    }
+    if matches("openrouter_free_tier_per_minute|free-models-per-min") {
+      // A second past the reset, and never over a minute if the clocks differ.
+      let wait = retryAfter ?? (reset.timeIntervalSince1970 > 0 ? min(max(reset.timeIntervalSinceNow, 0) + 1, maxLimitWait) : nil)
+      let limit = Int(header("X-RateLimit-Limit"))
+      return .rateLimit(wait: wait, perMinute: limit > 0 ? limit : nil, detail: detail)
+    }
+    return matches("upstream_provider_shared_pool|rate-limited upstream") ? .busy(wait: retryAfter, detail: detail) : nil
   }
 
   private func post(_ url: String, headers: [String: String], body: [String: Any]) async throws -> [String: Any] {
@@ -396,6 +451,7 @@ struct Translator {
       if let daily = violations.first(where: { ($0["quotaId"] as? String)?.range(of: "PerDay", options: .caseInsensitive) != nil }) {
         throw TranslationError.dailyLimit(limit: quotaValue(daily), detail: detail)
       }
+      if compatible, let limit = Self.openRouterLimit(error, response: response as? HTTPURLResponse, detail: detail) { throw limit }
       let header = Double((response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Retry-After") ?? "") ?? 0
       let delay = details.first { ($0["@type"] as? String)?.hasSuffix("RetryInfo") == true }?["retryDelay"] as? String
       let hinted = header > 0 ? header : Double(delay?.replacingOccurrences(of: "s", with: "") ?? "") ?? 0

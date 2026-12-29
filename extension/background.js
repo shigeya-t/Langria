@@ -120,7 +120,7 @@ async function handleMessage(message, sender) {
     const target = await targetFor(settings);
     if (!target) throw new Error(LangriaI18n.t('ext.missingTarget'));
     // A 429 can hold the reply for up to a minute; the bubble shows the wait.
-    const onWait = (wait) => tabId && chrome.tabs.sendMessage(tabId, { type: 'selectionWait', until: wait.until, perMinute: wait.perMinute, name: wait.name }, { frameId: sender.frameId }).catch(() => {});
+    const onWait = (wait) => tabId && chrome.tabs.sendMessage(tabId, { type: 'selectionWait', until: wait.until, perMinute: wait.perMinute, busy: wait.busy, name: wait.name, model: wait.model }, { frameId: sender.frameId }).catch(() => {});
     return { translation: await translateText(settings, message.text, target, onWait) };
   }
   if (message.type === 'getSettings') return { settings: { provider: settings.provider, mode: settings.mode, target: await targetFor(settings) } };

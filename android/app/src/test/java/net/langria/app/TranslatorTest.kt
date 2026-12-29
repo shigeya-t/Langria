@@ -244,7 +244,7 @@ class TranslatorTest {
   @Test fun waitsOutPerMinuteLimit() = runBlocking {
     handler = { if (requests.size == 1) geminiQuota("GenerateRequestsPerMinutePerProjectPerModel-FreeTier", "15", "1s") else geminiReply }
     val waits = mutableListOf<Int?>()
-    val translator = Translator(Provider.GEMINI, Provider.GEMINI.defaultModel, "test-key", "Japanese", TranslationMode.NATURAL, "http://127.0.0.1:${server.address.port}") { _, perMinute -> waits += perMinute }
+    val translator = Translator(Provider.GEMINI, Provider.GEMINI.defaultModel, "test-key", "Japanese", TranslationMode.NATURAL, "http://127.0.0.1:${server.address.port}") { _, perMinute, _ -> waits += perMinute }
     assertEquals("こんにちは", translator.translate("Hello"))
     assertEquals(listOf<Int?>(15), waits)
     assertEquals(2, requests.size)
@@ -264,7 +264,7 @@ class TranslatorTest {
 
   @Test fun reportsDailyLimitAtOnce() = runBlocking {
     handler = { geminiQuota("GenerateRequestsPerDayPerProjectPerModel-FreeTier", "20", "30s") }
-    val translator = Translator(Provider.GEMINI, Provider.GEMINI.defaultModel, "test-key", "Japanese", TranslationMode.NATURAL, "http://127.0.0.1:${server.address.port}") { _, _ -> fail("should not wait") }
+    val translator = Translator(Provider.GEMINI, Provider.GEMINI.defaultModel, "test-key", "Japanese", TranslationMode.NATURAL, "http://127.0.0.1:${server.address.port}") { _, _, _ -> fail("should not wait") }
     try {
       translator.translate("Hello")
       fail("expected an error")
@@ -275,9 +275,59 @@ class TranslatorTest {
     }
   }
 
+  /** A 429 from OpenRouter, which says whose limit it is in the metadata. */
+  private fun openRouterLimit(message: String, metadata: String) = 429 to JSONObject("""{"error":{"code":429,"message":"$message","metadata":$metadata}}""")
+
+  private fun openRouter(onWait: suspend (Long, Int?, Boolean) -> Unit) =
+    Translator(Provider.COMPATIBLE, "test:free", "test-key", "Japanese", TranslationMode.NATURAL, "http://127.0.0.1:${server.address.port}", onWait)
+
+  @Test fun reportsOpenRouterDailyLimitAtOnce() = runBlocking {
+    val reset = System.currentTimeMillis() + 3_600_000
+    for ((headers, expected) in listOf("""{"X-RateLimit-Reset":"$reset"}""" to reset, "{}" to nextUtcMidnight().toEpochMilli())) {
+      requests.clear()
+      handler = { openRouterLimit("Rate limit exceeded: free-models-per-day. ", """{"headers":$headers,"limit_source":"openrouter_free_tier_daily"}""") }
+      try {
+        openRouter { _, _, _ -> fail("should not wait") }.translate("Hello")
+        fail("expected an error")
+      } catch (error: TranslationError.DailyLimitOpenRouter) {
+        assertEquals(expected, error.reset.toEpochMilli())
+        assertEquals(TranslationError.Remedy.SETTINGS, error.remedy)
+        assertEquals(1, requests.size)
+      }
+    }
+  }
+
+  @Test fun waitsForOpenRouterReset() = runBlocking {
+    handler = {
+      if (requests.size > 1) 200 to JSONObject("""{"choices":[{"message":{"content":"こんにちは"}}]}""")
+      else openRouterLimit("Rate limit exceeded: free-models-per-min. ", """{"headers":{"X-RateLimit-Limit":"20","X-RateLimit-Reset":"${System.currentTimeMillis() + 500}"},"limit_source":"openrouter_free_tier_per_minute"}""")
+    }
+    val waits = mutableListOf<Triple<Long, Int?, Boolean>>()
+    assertEquals("こんにちは", openRouter { until, perMinute, busy -> waits += Triple(until - System.currentTimeMillis(), perMinute, busy) }.translate("Hello"))
+    val (wait, perMinute, busy) = waits.single()
+    assertTrue("$wait", wait in 1000..1600)
+    assertEquals(20, perMinute)
+    assertEquals(false, busy)
+  }
+
+  @Test fun reportsBusyModel() = runBlocking {
+    handler = { openRouterLimit("Provider returned error", """{"raw":"test:free is temporarily rate-limited upstream.","limit_source":"upstream_provider_shared_pool","retry_after_seconds":1}""") }
+    val waits = mutableListOf<Boolean>()
+    try {
+      openRouter { _, _, busy -> waits += busy }.translate("Hello")
+      fail("expected an error")
+    } catch (error: TranslationError.Busy) {
+      assertEquals(1.0, error.waitSeconds)
+      assertEquals("HTTP 429 — Provider returned error: test:free is temporarily rate-limited upstream.", error.detail)
+      assertEquals(listOf(true, true), waits)
+      assertEquals(TranslationError.Remedy.RETRY, error.remedy)
+      assertTrue(error.message(Provider.COMPATIBLE, "test:free") { key, params -> "$key ${params["model"]}" }.startsWith("error.modelBusy test:free"))
+    }
+  }
+
   @Test fun reportsModelMissingFromFreeTier() = runBlocking {
     handler = { geminiQuota("GenerateRequestsPerDayPerProjectPerModel-FreeTier", "0", "30s") }
-    val translator = Translator(Provider.GEMINI, Provider.GEMINI.defaultModel, "test-key", "Japanese", TranslationMode.NATURAL, "http://127.0.0.1:${server.address.port}") { _, _ -> fail("should not wait") }
+    val translator = Translator(Provider.GEMINI, Provider.GEMINI.defaultModel, "test-key", "Japanese", TranslationMode.NATURAL, "http://127.0.0.1:${server.address.port}") { _, _, _ -> fail("should not wait") }
     try {
       translator.translate("Hello")
       fail("expected an error")

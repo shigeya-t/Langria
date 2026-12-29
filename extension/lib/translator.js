@@ -16,7 +16,7 @@ class ApiError extends FatalTranslationError {
 class TimeoutError extends FatalTranslationError {}
 
 class RateLimitError extends FatalTranslationError {
-  constructor(message, retryAfterMs, perMinute) { super(message); this.retryAfterMs = retryAfterMs; this.perMinute = perMinute; }
+  constructor(message, retryAfterMs, perMinute, busy = false) { super(message); this.retryAfterMs = retryAfterMs; this.perMinute = perMinute; this.busy = busy; }
 }
 
 // The reply stopped at the output limit. A smaller batch can still fit.
@@ -115,17 +115,38 @@ function nextPacificMidnight(now = new Date()) {
   return new Date(now.getTime() + 86400000 - elapsed);
 }
 
+// OpenRouter says whose limit a 429 is in error.metadata.limit_source, and when
+// its own limits for free models reset in X-RateLimit-Reset (Unix time in ms,
+// repeated in metadata.headers). The daily one is shared by all free models and
+// resets at midnight UTC. `busy` means the provider serving the model is out of
+// the capacity all users share, which only sometimes says how long to wait.
+function openRouterLimit(response, data) {
+  const metadata = data.error?.metadata || {};
+  const header = (name) => Number(response.headers.get(name) || Object.entries(metadata.headers || {}).find(([key]) => key.toLowerCase() === name)?.[1]) || 0;
+  const source = [metadata.limit_source, data.error?.message, metadata.raw].filter((value) => typeof value === 'string').join(' ');
+  const now = Date.now(), reset = header('x-ratelimit-reset');
+  const retryAfter = (header('retry-after') || Number(metadata.retry_after_seconds) || 0) * 1000 || null;
+  if (/openrouter_free_tier_daily|free-models-per-day/.test(source)) return { dailyReset: new Date(reset > now ? reset : new Date(now).setUTCHours(24, 0, 0, 0)) };
+  if (/openrouter_free_tier_per_minute|free-models-per-min/.test(source)) {
+    // A second past the reset, and never over a minute if the clocks differ.
+    return { perMinute: header('x-ratelimit-limit') || null, retryAfter: retryAfter || (reset ? Math.min(Math.max(reset - now, 0) + 1000, 60000) : null) };
+  }
+  return { busy: /upstream_provider_shared_pool|rate-limited upstream/.test(source), perMinute: null, retryAfter };
+}
+
+const resetTime = (date) => date.toLocaleString(t('limit.locale'), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const withDetail = (summary, detail) => `${summary}\n${t('error.detail', { detail: detail || t('error.noDetail') })}`;
+
 function dailyQuotaMessage(provider, model, quota, detail) {
-  const reset = nextPacificMidnight().toLocaleString(t('limit.locale'), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  const summary = t(quota.limit ? 'error.dailyLimitCount' : 'error.dailyLimit', { name: configs[provider].name, model, limit: quota.limit, reset });
-  return `${summary}\n${t('error.detail', { detail: detail || t('error.noDetail') })}`;
+  const summary = t(quota.limit ? 'error.dailyLimitCount' : 'error.dailyLimit', { name: configs[provider].name, model, limit: quota.limit, reset: resetTime(nextPacificMidnight()) });
+  return withDetail(summary, detail);
 }
 
 // Tells the popup why a translation is paused. chrome.storage.session is
 // readable from the popup but not from pages.
 // `onWait` passes the same to whoever asked (the selection bubble).
-function reportWait(settings, ms, perMinute, onWait) {
-  const wait = { provider: settings.provider, model: modelFor(settings), until: Date.now() + ms, perMinute: perMinute || null };
+function reportWait(settings, ms, { perMinute, busy }, onWait) {
+  const wait = { provider: settings.provider, model: modelFor(settings), until: Date.now() + ms, perMinute: perMinute || null, busy };
   chrome.storage.session.set({ rateLimitWait: wait }).catch(() => {});
   onWait?.({ ...wait, name: configs[settings.provider].name });
 }
@@ -146,7 +167,7 @@ function friendlyApiError(provider, model, status, message) {
     : status === 429 ? t('error.rateLimit')
     : status === 400 || status === 404 ? t('error.model', { model })
     : t('error.http', { name, status });
-  return `${summary}\n${t('error.detail', { detail: message || t('error.noDetail') })}`;
+  return withDetail(summary, message);
 }
 
 function getOpenAIText(data) {
@@ -174,7 +195,9 @@ function chatCompletionText(content) {
 // plain string, text or HTML), so the status and whatever came back are shown.
 function compatibleErrorDetail(status, data, raw) {
   const message = typeof data.error === 'string' ? data.error : data.error?.message || (typeof data.message === 'string' ? data.message : '');
-  const detail = message || raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+  // OpenRouter puts what the provider behind it said in metadata.raw.
+  const reason = typeof data.error?.metadata?.raw === 'string' ? data.error.metadata.raw.trim().slice(0, 300) : '';
+  const detail = [message, reason].filter(Boolean).join(': ') || raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
   return `HTTP ${status}${detail ? ` — ${detail}` : ''}`;
 }
 
@@ -206,11 +229,14 @@ async function postJSON(provider, model, url, headers, body, maxTokens) {
   console.info(`Langria: ${provider} HTTP ${response.status} in ${Date.now() - started} ms`, data.candidates?.[0]?.finishReason || data.promptFeedback?.blockReason || data.stop_reason || data.incomplete_details?.reason || data.choices?.[0]?.finish_reason || '', detail || '');
   if (signal.aborted) throw timedOut();
   if (response.status === 429) {
-    if (freeTierUnavailable(data)) throw new FatalTranslationError(`${t('error.freeTier', { name: configs[provider].name, model })}\n${t('error.detail', { detail: detail || t('error.noDetail') })}`);
+    if (freeTierUnavailable(data)) throw new FatalTranslationError(withDetail(t('error.freeTier', { name: configs[provider].name, model }), detail));
     const daily = dailyQuota(data);
     if (daily) throw new FatalTranslationError(dailyQuotaMessage(provider, model, daily, detail));
-    const wait = retryAfterMs(response, data);
-    throw new RateLimitError(friendlyApiError(provider, model, 429, detail), wait, perMinuteQuota(data, wait));
+    const limit = provider === 'compatible' ? openRouterLimit(response, data) : {};
+    if (limit.dailyReset) throw new FatalTranslationError(withDetail(t('error.dailyLimitOpenRouter', { reset: resetTime(limit.dailyReset) }), detail));
+    const wait = limit.retryAfter || retryAfterMs(response, data);
+    const message = limit.busy ? withDetail(t('error.modelBusy', { model }), detail) : friendlyApiError(provider, model, 429, detail);
+    throw new RateLimitError(message, wait, limit.perMinute || perMinuteQuota(data, wait), limit.busy);
   }
   // Ollama answers 403 with an empty body to origins it does not know.
   if (provider === 'compatible' && response.status === 403 && !raw.trim()) throw new ApiError(t('ext.compatibleForbidden', { url: new URL(url).origin, origin: location.origin }), 403);
@@ -236,7 +262,7 @@ async function callModel(settings, system, user, maxTokens, onWait) {
       if (error.perMinute) learnLimit(settings, error.perMinute);
       console.warn(`Langria: rate limited, retrying in ${wait} ms`);
       pauseProvider(settings.provider, wait);
-      reportWait(settings, wait, error.perMinute, onWait);
+      reportWait(settings, wait, error, onWait);
     }
   }
 }

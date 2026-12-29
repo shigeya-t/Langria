@@ -621,7 +621,7 @@ if (!window.__langriaLoaded) {
 
   // Counts down a rate limit wait while the bubble is still loading.
   let waitTimer = null;
-  function showWait({ until, perMinute, name }) {
+  function showWait({ until, perMinute, busy, name, model }) {
     clearInterval(waitTimer);
     const render = () => {
       const body = bubbleHost?.isConnected && bubbleHost.shadowRoot.querySelector('.body.loading');
@@ -631,7 +631,7 @@ if (!window.__langriaLoaded) {
         if (body) body.textContent = t('status.translating');
         return;
       }
-      body.textContent = t(perMinute ? 'limit.waitCount' : 'limit.wait', { name, limit: perMinute, seconds });
+      body.textContent = t(busy ? 'limit.waitBusy' : perMinute ? 'limit.waitCount' : 'limit.wait', { name, model, limit: perMinute, seconds });
     };
     render();
     waitTimer = setInterval(render, 1000);

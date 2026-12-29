@@ -276,7 +276,7 @@ final class TranslatorTests: XCTestCase {
     StubProtocol.handler = { [self] _, _ in StubProtocol.requests.count == 1 ? geminiQuota("GenerateRequestsPerMinutePerProjectPerModel-FreeTier", value: "15", delay: "1s") : geminiReply }
     var translator = translator(.gemini)
     nonisolated(unsafe) var waits: [Int?] = []
-    translator.onWait = { _, perMinute in waits.append(perMinute) }
+    translator.onWait = { _, perMinute, _ in waits.append(perMinute) }
     let result = try await translator.translate("Hello")
     XCTAssertEqual(result, "こんにちは")
     XCTAssertEqual(waits, [15])
@@ -298,7 +298,7 @@ final class TranslatorTests: XCTestCase {
   func testReportsDailyLimitAtOnce() async {
     StubProtocol.handler = { [self] _, _ in geminiQuota("GenerateRequestsPerDayPerProjectPerModel-FreeTier", value: "20", delay: "30s") }
     var translator = translator(.gemini)
-    translator.onWait = { _, _ in XCTFail("should not wait") }
+    translator.onWait = { _, _, _ in XCTFail("should not wait") }
     do {
       _ = try await translator.translate("Hello")
       XCTFail("expected an error")
@@ -314,7 +314,7 @@ final class TranslatorTests: XCTestCase {
   func testReportsModelMissingFromFreeTier() async {
     StubProtocol.handler = { [self] _, _ in geminiQuota("GenerateRequestsPerDayPerProjectPerModel-FreeTier", value: "0", delay: "30s") }
     var translator = translator(.gemini)
-    translator.onWait = { _, _ in XCTFail("should not wait") }
+    translator.onWait = { _, _, _ in XCTFail("should not wait") }
     do {
       _ = try await translator.translate("Hello")
       XCTFail("expected an error")
@@ -324,6 +324,67 @@ final class TranslatorTests: XCTestCase {
       XCTAssertEqual(StubProtocol.requests.count, 1)
       let message = error.message(provider: .gemini, model: "gemini-test", t: { key, params in "\(key) \(params["model"] ?? "")" })
       XCTAssertTrue(message.hasPrefix("error.freeTier gemini-test"), message)
+    } catch { XCTFail("\(error)") }
+  }
+
+  /// A 429 from OpenRouter, which says whose limit it is in the metadata.
+  private func openRouterLimit(_ message: String, _ metadata: [String: Any]) -> (Int, [String: Any]) {
+    (429, ["error": ["code": 429, "message": message, "metadata": metadata]])
+  }
+
+  func testReportsOpenRouterDailyLimitAtOnce() async {
+    let reset = Date.now.addingTimeInterval(3600)
+    for (headers, expected) in [(["X-RateLimit-Reset": String(Int(reset.timeIntervalSince1970 * 1000))], reset), ([:], TranslationError.nextUTCMidnight())] {
+      StubProtocol.requests = []
+      StubProtocol.handler = { [self] _, _ in openRouterLimit("Rate limit exceeded: free-models-per-day. ", ["headers": headers, "limit_source": "openrouter_free_tier_daily"]) }
+      var translator = compatible(model: "test:free")
+      translator.onWait = { _, _, _ in XCTFail("should not wait") }
+      do {
+        _ = try await translator.translate("Hello")
+        XCTFail("expected an error")
+      } catch let error as TranslationError {
+        guard case .dailyLimitOpenRouter(let date, _) = error else { return XCTFail("\(error)") }
+        XCTAssertEqual(date.timeIntervalSince(expected), 0, accuracy: 1)
+        XCTAssertEqual(error.remedy, .settings)
+        XCTAssertEqual(StubProtocol.requests.count, 1)
+      } catch { XCTFail("\(error)") }
+    }
+  }
+
+  func testWaitsForOpenRouterReset() async throws {
+    let reply: (Int, [String: Any]) = (200, ["choices": [["message": ["content": "こんにちは"]]]])
+    StubProtocol.handler = { [self] _, _ in
+      guard StubProtocol.requests.count == 1 else { return reply }
+      let reset = String(Int(Date.now.timeIntervalSince1970 * 1000) + 500)
+      return openRouterLimit("Rate limit exceeded: free-models-per-min. ", ["headers": ["X-RateLimit-Limit": "20", "X-RateLimit-Reset": reset], "limit_source": "openrouter_free_tier_per_minute"])
+    }
+    var translator = compatible(model: "test:free")
+    nonisolated(unsafe) var waits: [(TimeInterval, Int?, Bool)] = []
+    translator.onWait = { until, perMinute, busy in waits.append((until.timeIntervalSinceNow, perMinute, busy)) }
+    let result = try await translator.translate("Hello")
+    XCTAssertEqual(result, "こんにちは")
+    XCTAssertEqual(waits.count, 1)
+    XCTAssertEqual(waits[0].0, 1.5, accuracy: 0.4)
+    XCTAssertEqual(waits[0].1, 20)
+    XCTAssertFalse(waits[0].2)
+  }
+
+  func testReportsBusyModel() async {
+    StubProtocol.handler = { [self] _, _ in openRouterLimit("Provider returned error", ["raw": "test:free is temporarily rate-limited upstream.", "limit_source": "upstream_provider_shared_pool", "retry_after_seconds": 1]) }
+    var translator = compatible(model: "test:free")
+    nonisolated(unsafe) var busy: [Bool] = []
+    translator.onWait = { _, _, isBusy in busy.append(isBusy) }
+    do {
+      _ = try await translator.translate("Hello")
+      XCTFail("expected an error")
+    } catch let error as TranslationError {
+      guard case .busy(let wait, let detail) = error else { return XCTFail("\(error)") }
+      XCTAssertEqual(wait, 1)
+      XCTAssertEqual(detail, "HTTP 429 — Provider returned error: test:free is temporarily rate-limited upstream.")
+      XCTAssertEqual(busy, [true, true])
+      XCTAssertEqual(error.remedy, .retry)
+      let message = error.message(provider: .compatible, model: "test:free") { key, params in "\(key) \(params["model"] ?? "")" }
+      XCTAssertTrue(message.hasPrefix("error.modelBusy test:free"), message)
     } catch { XCTFail("\(error)") }
   }
 
